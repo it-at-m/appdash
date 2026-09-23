@@ -81,6 +81,7 @@ spring:
         debug: "false"
 
 server:
+  forward-headers-strategy: framework
   shutdown: graceful
   error:
     include-exception: false
@@ -125,6 +126,8 @@ springdoc:
   # Disable swagger-ui as default
   swagger-ui:
     enabled: false
+    csrf:
+      enabled: true
   api-docs:
     version: openapi_3_1
     enabled: false
