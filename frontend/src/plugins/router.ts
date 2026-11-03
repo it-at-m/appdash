@@ -1,61 +1,127 @@
+import type { Role } from "@/types/Role";
+
 import { mdiShieldLock } from "@mdi/js";
 import { createRouter, createWebHistory } from "vue-router";
-import {
-  routes as fileBasedRoutes,
-  handleHotUpdate,
-} from "vue-router/auto-routes";
+import { routes as fileBasedRoutes } from "vue-router/auto-routes";
 
 import { hasAnyRole } from "@/composables/useHasAnyRole";
-import { STATUS_INDICATORS } from "@/constants.ts";
-import { useSnackbarStore } from "@/stores/snackbar.ts";
+import { ROUTES, STATUS_INDICATORS } from "@/constants";
+import i18n from "@/plugins/i18n";
+import { logger } from "@/plugins/logger";
+import { useNotificationStore } from "@/stores/notification";
 import { useUserInfoStore } from "@/stores/userinfo";
 
-const routes = [
-  ...fileBasedRoutes,
-  { path: "/:catchAll(.*)*", redirect: "/" }, // CatchAll route
-];
+const log = logger.withTag("Router");
+
+const routes = [{ path: "/", redirect: "/home" }, ...fileBasedRoutes];
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes,
-  scrollBehavior() {
-    return {
-      top: 0,
-      left: 0,
-    };
-  },
 });
 
 router.beforeEach(async (to, from) => {
   const userInfoStore = useUserInfoStore();
-  const snackbarStore = useSnackbarStore();
+  const notificationStore = useNotificationStore();
+
   if (!userInfoStore.userInfo) {
-    await userInfoStore.fetchUserInfo();
+    try {
+      await userInfoStore.fetchUserInfo();
+    } catch (err) {
+      log.debug("Failed to load user info:", err);
+    }
   }
 
   if (
     !to.meta.hasAnyRole ||
-    hasAnyRole(to.meta.hasAnyRole, userInfoStore.currentRoles)
+    hasAnyRole(to.meta.hasAnyRole as Role | Role[], userInfoStore.currentRoles)
   ) {
     return true;
   }
 
-  snackbarStore.push({
+  notificationStore.push({
     color: STATUS_INDICATORS.ERROR,
     text: "Du hast nicht die erforderlichen Berechtigungen, um diese Seite anzuzeigen.",
     icon: mdiShieldLock,
   });
 
-  // Check if application was already running in browser
+  // If already navigating within app, cancel navigation to stay on current page
   if (from.name) {
     return false;
   }
 
-  return { path: "/" };
+  // Prevent infinite redirect loop if home itself is restricted
+  if (to.path === ROUTES.HOME) {
+    return false;
+  }
+
+  // Direct initial access to restricted page -> send to home
+  return { path: ROUTES.HOME };
 });
 
-if (import.meta.hot) {
-  handleHotUpdate(router);
+router.onError((error, to) => {
+  const chunkFailedMessages = [
+    "Failed to fetch dynamically imported module",
+    "Importing a module script failed",
+    "error loading dynamically imported module",
+  ];
+
+  const isChunkError = chunkFailedMessages.some((msg) =>
+    error?.message?.toLowerCase().includes(msg.toLowerCase())
+  );
+
+  if (isChunkError) {
+    const retryKey = `retry-route-${to.fullPath}`;
+
+    if (!sessionStorage.getItem(retryKey)) {
+      sessionStorage.setItem(retryKey, "true");
+      log.warn("New deployment detected. Reloading page for:", to.fullPath);
+      window.location.href = to.fullPath;
+      return;
+    }
+
+    log.error("Navigation failed after reload attempt:", error);
+  } else {
+    log.error("Unhandled routing error on path:", to.fullPath, error);
+  }
+});
+
+interface ComponentWithOptions {
+  name?: string;
+  __name?: string;
 }
+
+function isComponentWithOptions(
+  target: unknown
+): target is ComponentWithOptions {
+  return (
+    (typeof target === "object" || typeof target === "function") &&
+    target !== null
+  );
+}
+
+router.afterEach((to) => {
+  sessionStorage.removeItem(`retry-route-${to.fullPath}`);
+
+  const { t } = i18n.global;
+
+  const comp = to.matched.at(-1)?.components?.default;
+
+  let pageTitle = "";
+
+  if (typeof to.meta.titleKey === "string") {
+    pageTitle = t(to.meta.titleKey);
+  } else if (isComponentWithOptions(comp)) {
+    pageTitle =
+      comp.name ??
+      (comp.__name
+        ? comp.__name.charAt(0).toUpperCase() + comp.__name.slice(1)
+        : "");
+  }
+
+  const appName = t("app.name.full");
+
+  document.title = pageTitle ? `${pageTitle} - ${appName}` : appName;
+});
 
 export default router;

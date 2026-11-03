@@ -24,13 +24,13 @@ export function useSaveLeave(isDirty: MaybeRefOrGetter<boolean>) {
     if (!toValue(isDirty)) {
       showDialog.value = false;
       return true;
-    } else {
-      showDialog.value = true;
-      return new Promise<boolean>((resolve) => {
-        pendingNavigationDecision.value?.(false);
-        pendingNavigationDecision.value = resolve;
-      });
     }
+
+    showDialog.value = true;
+    return new Promise<boolean>((resolve) => {
+      pendingNavigationDecision.value?.(false);
+      pendingNavigationDecision.value = resolve;
+    });
   }
 
   onBeforeRouteLeave(onBeforeRouteChange);
@@ -61,6 +61,7 @@ export function useSaveLeave(isDirty: MaybeRefOrGetter<boolean>) {
   });
 
   onUnmounted(() => {
+    cancel();
     window.removeEventListener("beforeunload", onBeforeUnload);
   });
 

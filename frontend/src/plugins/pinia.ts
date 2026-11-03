@@ -1,4 +1,10 @@
 // Utilities
 import { createPinia } from "pinia";
 
-export default createPinia();
+import { piniaLogger } from "@/plugins/piniaLogger";
+
+const pinia = createPinia();
+
+pinia.use(piniaLogger);
+
+export default pinia;

@@ -16,6 +16,7 @@ import type { EditableTreeNode } from "vue-router/unplugin";
 export function EncodeBracketsPlugin(): Plugin {
   return {
     name: "vite-plugin-apigateway-bracket-fix",
+    apply: "serve", // Ensures plugin is only applied during serve, see https://vite.dev/guide/using-plugins#conditional-application
     enforce: "pre", // Ensures plugin is executed before Vite core plugins, see https://vite.dev/guide/using-plugins#enforcing-plugin-ordering
 
     // catch imports with encoded brackets and return them

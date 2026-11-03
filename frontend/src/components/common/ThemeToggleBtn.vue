@@ -1,8 +1,9 @@
 <template>
-  <v-icon-btn
+  <v-btn
     variant="text"
+    density="comfortable"
     :icon="theme.global.current.value.dark ? mdiWeatherSunny : mdiWeatherNight"
-    data-test="theme-toggle-btn"
+    aria-label="Theme umschalten"
     @click="toggleTheme"
   />
 </template>

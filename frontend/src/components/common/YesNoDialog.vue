@@ -1,25 +1,26 @@
 <template>
   <v-dialog
-    :model-value="modelValue"
+    v-model="model"
     persistent
-    width="800"
+    max-width="500"
   >
     <template #activator="{ props: open }">
       <v-btn
         v-if="buttontext"
         color="primary"
-        data-test="yesno-dialog-btn-open"
         v-bind="open"
         :text="buttontext"
       />
-      <v-icon-btn
+      <v-btn
         v-else-if="icontext"
+        icon
         color="primary"
-        data-test="yesno-dialog-btn-open"
         v-bind="open"
-        :icon="icontext"
-      />
+      >
+        <v-icon :icon="icontext" />
+      </v-btn>
     </template>
+
     <v-card
       :title="dialogtitle"
       :text="dialogtext"
@@ -27,18 +28,17 @@
       <v-card-actions>
         <v-spacer />
         <v-btn
-          data-test="yesnodialog-btn-no"
           variant="text"
           @click="no"
         >
-          {{ t("common.no") }}
+          {{ t("common.actions.no") }}
         </v-btn>
         <v-btn
-          data-test="yesnodialog-btn-yes"
           color="primary"
+          variant="elevated"
           @click="yes"
         >
-          {{ t("common.yes") }}
+          {{ t("common.actions.yes") }}
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -48,34 +48,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 
-const { t } = useI18n();
-
-/**
- * The YesNo dialog is a generic dialog for yes/no queries to the user.
- * For example, it can be used to confirm the deletion of an entity.
- *
- * As confirming an action is usually associated with a button, the YesNoDialog offers this at the same time. This can be configured via `buttontext` and `icontext`.
- *
- * If both `buttontext` and `icontext` are not set, the YesNoDialog can also be used as a pure dialog. In this case, the value is passed through from the dialog.
- *
- * Confirmation of the dialog is signalled via a `yes` event. Similarly, the
- * rejection is signaled by a `no` event.
- *
- * Example:
- * <yes-no-dialog
- *    v-model="deleteDialog"
- *    buttontext="Delete"
- *    dialogtitle="Delete?"
- *    dialogtext="Do you really want to delete the entity?"
- *    @no="deleteDialog = false"
- *    @yes="deleteSome"></yes-no-dialog>
- */
-
 defineProps<{
-  /**
-   * Control flag for dialog
-   */
-  modelValue: boolean;
   buttontext?: string;
   icontext?: string;
   dialogtitle: string;
@@ -87,9 +60,14 @@ const emit = defineEmits<{
   yes: [];
 }>();
 
+const model = defineModel<boolean>({ default: false });
+
+const { t } = useI18n();
+
 function no(): void {
   emit("no");
 }
+
 function yes(): void {
   emit("yes");
 }

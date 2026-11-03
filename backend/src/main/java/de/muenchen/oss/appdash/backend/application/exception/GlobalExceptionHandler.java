@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -30,9 +31,9 @@ public class GlobalExceptionHandler {
   }
 
   // FORBIDDEN (403)
-  @ExceptionHandler(ForbiddenException.class)
-  public ResponseEntity<ErrorResponse> handleForbidden(final ForbiddenException exception) {
-    log.warn("Access forbidden: {}", exception.getMessage());
+  @ExceptionHandler({ForbiddenException.class, AccessDeniedException.class})
+  public ResponseEntity<ErrorResponse> handleForbidden(final Exception exception) {
+    log.warn("Access denied: {}", exception.getMessage());
     return ResponseEntity.status(HttpStatus.FORBIDDEN)
         .body(buildErrorResponse("FORBIDDEN", exception.getMessage(), null));
   }
@@ -117,19 +118,30 @@ public class GlobalExceptionHandler {
 
     final ErrorResponse errorResponse =
         buildErrorResponse(
-            "INTERNAL_SERVER_ERROR", "An unexpected error occurred. Please contact support.", null);
+            "INTERNAL_SERVER_ERROR",
+            "An unexpected error occurred. Please contact support.",
+            null,
+            traceId);
 
     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
   }
 
   private ErrorResponse buildErrorResponse(
       final String error, final String message, final Map<String, Object> details) {
+    return buildErrorResponse(error, message, details, getOrGenerateTraceId());
+  }
+
+  private ErrorResponse buildErrorResponse(
+      final String error,
+      final String message,
+      final Map<String, Object> details,
+      final String traceId) {
     final ErrorResponse response = new ErrorResponse();
     response.setError(error);
     response.setMessage(message);
     response.setDetails(details);
     response.setTimestamp(OffsetDateTime.now());
-    response.setTraceId(getOrGenerateTraceId());
+    response.setTraceId(traceId);
     return response;
   }
 

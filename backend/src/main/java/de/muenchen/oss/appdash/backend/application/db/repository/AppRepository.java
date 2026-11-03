@@ -11,21 +11,20 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface AppRepository
     extends JpaRepository<App, Long>, RevisionRepository<App, Long, Integer> {
-  @EntityGraph(
-      attributePaths = {
-        "appProcesses",
-        "appProcesses.status",
-        "appProcesses.os",
-        "appProcesses.lane"
-      })
+  @EntityGraph(attributePaths = {"appProcesses", "appProcesses.clientInfos"})
   List<App> findAllWithAppProcessesBy();
+
+  @EntityGraph(attributePaths = {"appProcesses", "appProcesses.clientInfos"})
+  Optional<App> findWithAppProcessesById(Long id);
 
   @EntityGraph(
       attributePaths = {
+        "customerInfos",
+        "urlInfos",
+        "imgInfos",
+        "privacyInfos",
         "appProcesses",
-        "appProcesses.status",
-        "appProcesses.os",
-        "appProcesses.lane"
+        "appProcesses.clientInfos"
       })
-  Optional<App> findWithAppProcessesById(Long id);
+  Optional<App> findWithAllDetailsById(Long id);
 }

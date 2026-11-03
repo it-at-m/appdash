@@ -3,11 +3,9 @@ package de.muenchen.oss.appdash.backend.application.service.connector.mail;
 import de.muenchen.oss.appdash.backend.application.db.model.App;
 import de.muenchen.oss.appdash.backend.application.db.model.AppProcess;
 import de.muenchen.oss.appdash.backend.application.db.model.Scan;
-import de.muenchen.oss.appdash.backend.application.db.model.TypeValue;
+import de.muenchen.oss.appdash.backend.openapi.model.Status;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,9 +16,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class MailService {
-  private static final Set<String> PRODUCTIVE_LANES =
-      Set.of(StateEnum.IN_REVIEW.getValue(), StateEnum.ERLEDIGT.getValue());
-
   private final MailTemplateService templateService;
   private final MailSendService mailSendService;
 
@@ -43,9 +38,9 @@ public class MailService {
 
     final String body =
         templateService.generateBodyForReportEmail(
-            categorized.getOrDefault(StateEnum.ERLEDIGT.getValue(), List.of()),
-            categorized.getOrDefault(StateEnum.IN_REVIEW.getValue(), List.of()),
-            categorized.getOrDefault(StateEnum.NEU.getValue(), List.of()));
+            categorized.getOrDefault(Status.PRODUCTIVE.getValue(), List.of()),
+            categorized.getOrDefault(Status.IN_PROGRESS.getValue(), List.of()),
+            categorized.getOrDefault(Status.PLANNED.getValue(), List.of()));
     final String subject = "Weekly Application Scan Report";
 
     for (final String recipient : recipients) {
@@ -101,46 +96,21 @@ public class MailService {
 
   public String categorizeReport(final AppReport report) {
     if (report == null || report.getApp() == null) {
-      return StateEnum.ERLEDIGT.getValue();
+      return Status.PRODUCTIVE.getValue();
     }
 
     final List<AppProcessReport> reports = report.getAppProcessReports();
     if (reports == null) {
-      return StateEnum.NEU.getValue();
-    }
-
-    for (final AppProcessReport reportItem : reports) {
-      if (isProductive(reportItem)) {
-        return StateEnum.ERLEDIGT.getValue();
-      }
+      return Status.PLANNED.getValue();
     }
 
     for (final AppProcessReport reportItem : reports) {
       if (isReviewing(reportItem)) {
-        return StateEnum.IN_REVIEW.getValue();
+        return Status.IN_PROGRESS.getValue();
       }
     }
 
-    return StateEnum.NEU.getValue();
-  }
-
-  private boolean isProductive(final AppProcessReport reportItem) {
-    if (reportItem == null) {
-      return false;
-    }
-
-    final AppProcess appProcess = reportItem.getAppProcess();
-    if (appProcess == null) {
-      return false;
-    }
-
-    final TypeValue lane = appProcess.getLane();
-    if (lane == null || lane.getName() == null) {
-      return false;
-    }
-
-    final String laneName = lane.getName().toLowerCase(Locale.ROOT);
-    return PRODUCTIVE_LANES.contains(laneName);
+    return Status.PLANNED.getValue();
   }
 
   private boolean isReviewing(final AppProcessReport reportItem) {

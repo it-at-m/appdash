@@ -1,8 +1,12 @@
 package de.muenchen.oss.appdash.backend.application.db.model;
 
+import de.muenchen.oss.appdash.backend.Constants;
 import de.muenchen.oss.appdash.backend.common.BaseLongEntity;
+import de.muenchen.oss.appdash.backend.openapi.model.Status;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -32,9 +36,9 @@ public class TimelineEvent extends BaseLongEntity {
   @Column(name = "timestamp_end")
   private Instant timestampEnd;
 
-  @ManyToOne
-  @JoinColumn(name = "status_id", nullable = false)
-  private TypeValue status;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "status", columnDefinition = Constants.COLUMN_TYPE_TEXT)
+  private Status status;
 
   @ManyToOne
   @JoinColumn(name = "app_process_id", nullable = false)

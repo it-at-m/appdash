@@ -12,7 +12,7 @@
           "supportsES6": true,
           "enumPropertyNaming": "UPPERCASE",
           "disallowAdditionalPropertiesIfNotPresent": false,
-          "useSingleRequestParameter": false,
+          "useSingleRequestParameter": true,
           "validationAttributes": true
         }
       }

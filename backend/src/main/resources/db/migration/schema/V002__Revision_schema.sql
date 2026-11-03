@@ -4,7 +4,6 @@ CREATE TABLE revision_user (
     username VARCHAR(255)
 );
 
-
 CREATE TABLE app_aud (
     id BIGINT NOT NULL,
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
@@ -20,52 +19,52 @@ CREATE TABLE app_aud (
     privacy_policy TEXT,
     website TEXT,
     is_internal BOOLEAN,
-    priority_id BIGINT,
-    category_id BIGINT,
-    mbuc_id BIGINT,
-    source_id BIGINT,
-    visibility_id BIGINT,
+    priority TEXT,
+    category TEXT,
+    mbuc TEXT,
+    source TEXT,
+    visibility TEXT,
     PRIMARY KEY (id, rev)
 );
 
 CREATE TABLE app_customer_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     app_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, app_id, mapping_key)
+    PRIMARY KEY (rev, revtype, app_id, sort_order)
 );
 
 CREATE TABLE app_url_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     app_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, app_id, mapping_key)
+    PRIMARY KEY (rev, revtype, app_id, sort_order)
 );
 
 CREATE TABLE app_img_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     app_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, app_id, mapping_key)
+    PRIMARY KEY (rev, revtype, app_id, sort_order)
 );
 
 CREATE TABLE app_privacy_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     app_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, app_id, mapping_key)
+    PRIMARY KEY (rev, revtype, app_id, sort_order)
 );
 
 CREATE TABLE app_process_aud (
@@ -80,12 +79,13 @@ CREATE TABLE app_process_aud (
     mdm TEXT,
     is_pilot BOOLEAN,
     is_critical BOOLEAN,
-    os_id BIGINT,
-    trend_id BIGINT,
-    number_of_users_id BIGINT,
-    status_id BIGINT,
-    lane_id BIGINT,
-    viv_id BIGINT,
+    os TEXT,
+    trend TEXT,
+    number_of_users TEXT,
+    status TEXT,
+    confidentiality TEXT,
+    integrity TEXT,
+    availability TEXT,
     app_id BIGINT,
     PRIMARY KEY (id, rev)
 );
@@ -93,81 +93,81 @@ CREATE TABLE app_process_aud (
 CREATE TABLE app_process_customer_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     app_process_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, app_process_id, mapping_key)
+    PRIMARY KEY (rev, revtype, app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_url_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     app_process_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, app_process_id, mapping_key)
+    PRIMARY KEY (rev, revtype, app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_rsm_key_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     app_process_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, app_process_id, mapping_key)
+    PRIMARY KEY (rev, revtype, app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_comment_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     app_process_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, app_process_id, mapping_key)
+    PRIMARY KEY (rev, revtype, app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_license_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     app_process_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, app_process_id, mapping_key)
+    PRIMARY KEY (rev, revtype, app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_cloud_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     app_process_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, app_process_id, mapping_key)
+    PRIMARY KEY (rev, revtype, app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_client_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     app_process_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, app_process_id, mapping_key)
+    PRIMARY KEY (rev, revtype, app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_origin_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     app_process_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, app_process_id, mapping_key)
+    PRIMARY KEY (rev, revtype, app_process_id, sort_order)
 );
 
 CREATE TABLE cosu_aud (
@@ -180,52 +180,51 @@ CREATE TABLE cosu_aud (
     mdm TEXT,
     e_key TEXT,
     epic_key TEXT,
-    number_of_users_id BIGINT,
-    priority_id BIGINT,
-    os_id BIGINT,
-    status_id BIGINT,
-    lane_id BIGINT,
+    number_of_users TEXT,
+    priority TEXT,
+    os TEXT,
+    status TEXT,
     PRIMARY KEY (id, rev)
 );
 
 CREATE TABLE cosu_comment_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     cosu_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, cosu_id, mapping_key)
+    PRIMARY KEY (rev, revtype, cosu_id, sort_order)
 );
 
 CREATE TABLE cosu_url_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     cosu_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, cosu_id, mapping_key)
+    PRIMARY KEY (rev, revtype, cosu_id, sort_order)
 );
 
 CREATE TABLE cosu_client_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     cosu_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, cosu_id, mapping_key)
+    PRIMARY KEY (rev, revtype, cosu_id, sort_order)
 );
 
 CREATE TABLE cosu_origin_info_aud (
     rev INTEGER NOT NULL REFERENCES revision_user(rev),
     revtype SMALLINT NOT NULL,
-    setordinal INTEGER NOT NULL,
     cosu_id BIGINT NOT NULL,
+    sort_order INTEGER NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (rev, cosu_id, mapping_key)
+    PRIMARY KEY (rev, revtype, cosu_id, sort_order)
 );
 
 CREATE TABLE cosu_assignment_aud (

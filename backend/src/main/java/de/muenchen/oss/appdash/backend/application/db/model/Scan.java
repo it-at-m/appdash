@@ -2,8 +2,12 @@ package de.muenchen.oss.appdash.backend.application.db.model;
 
 import de.muenchen.oss.appdash.backend.Constants;
 import de.muenchen.oss.appdash.backend.common.BaseLongEntity;
+import de.muenchen.oss.appdash.backend.openapi.model.FileType;
+import de.muenchen.oss.appdash.backend.openapi.model.Provider;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -49,13 +53,13 @@ public class Scan extends BaseLongEntity {
   @Column(name = "cnt_files")
   private Integer cntFiles;
 
-  @ManyToOne
-  @JoinColumn(name = "file_type_id")
-  private TypeValue fileType;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "file_type", columnDefinition = Constants.COLUMN_TYPE_TEXT)
+  private FileType fileType;
 
-  @ManyToOne
-  @JoinColumn(name = "provider_id")
-  private TypeValue provider;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "provider", columnDefinition = Constants.COLUMN_TYPE_TEXT)
+  private Provider provider;
 
   @ManyToOne
   @JoinColumn(name = "app_process_id")

@@ -1,21 +1,35 @@
 package de.muenchen.oss.appdash.backend.application.web.mapper;
 
 import de.muenchen.oss.appdash.backend.application.db.model.AppProcess;
+import de.muenchen.oss.appdash.backend.application.db.model.InfoMapping;
 import de.muenchen.oss.appdash.backend.common.DateTimeMapper;
-import de.muenchen.oss.appdash.backend.common.ReferenceMapper;
-import de.muenchen.oss.appdash.backend.openapi.model.AppProcessResponseDTO;
+import de.muenchen.oss.appdash.backend.openapi.model.AppProcessDetailDTO;
+import de.muenchen.oss.appdash.backend.openapi.model.InfoMappingDTO;
+import org.mapstruct.InheritConfiguration;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.NullValuePropertyMappingStrategy;
+import org.mapstruct.ReportingPolicy;
 
 @Mapper(
     componentModel = "spring",
-    uses = {ReferenceMapper.class, DateTimeMapper.class})
+    uses = {DateTimeMapper.class},
+    nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
+    unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface AppProcessMapper {
-  @Mapping(target = "osId", source = "os.id")
-  @Mapping(target = "trendId", source = "trend.id")
-  @Mapping(target = "numberOfUsersId", source = "numberOfUsers.id")
-  @Mapping(target = "statusId", source = "status.id")
-  @Mapping(target = "laneId", source = "lane.id")
-  @Mapping(target = "vivId", source = "viv.id")
-  AppProcessResponseDTO toDto(AppProcess entity);
+  AppProcessDetailDTO toDto(AppProcess entity);
+
+  @Mapping(target = "id", ignore = true)
+  @Mapping(target = "timestampCreated", ignore = true)
+  @Mapping(target = "timestampUpdated", ignore = true)
+  @Mapping(target = "app", ignore = true)
+  AppProcess toEntity(AppProcessDetailDTO dto);
+
+  @InheritConfiguration(name = "toEntity")
+  void updateEntityFromDto(AppProcessDetailDTO dto, @MappingTarget AppProcess entity);
+
+  InfoMapping toRecord(InfoMappingDTO dto);
+
+  InfoMappingDTO toDto(InfoMapping infoMapping);
 }

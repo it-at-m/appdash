@@ -1,24 +1,57 @@
 <template>
   <v-app>
-    <the-snackbar-queue />
-    <the-app-bar @clicked-nav-icon="toggleNavigation" />
-    <the-navigation-drawer v-model="isNavigationShown" />
-    <v-main>
-      <router-view v-slot="{ Component }">
-        <v-fade-transition mode="out-in">
-          <component :is="Component" />
-        </v-fade-transition>
-      </router-view>
+    <the-notification-stack />
+
+    <the-app-bar
+      :is-desktop="mdAndUp"
+      @toggle-navigation="drawer = !drawer"
+    />
+
+    <the-navigation-drawer
+      v-model="drawer"
+      :is-desktop="mdAndUp"
+    />
+
+    <v-main class="bg-surface main-layout">
+      <div class="h-100 overflow-hidden">
+        <v-sheet
+          id="main-scroll-sheet"
+          color="background"
+          :rounded="mdAndUp ? 's-xl' : ''"
+          border="s"
+          class="h-100 overflow-y-auto"
+        >
+          <router-view v-slot="{ Component, route }">
+            <component
+              :is="Component"
+              :key="route.path"
+            />
+          </router-view>
+        </v-sheet>
+      </div>
     </v-main>
   </v-app>
 </template>
 
 <script setup lang="ts">
-import { useToggle } from "@vueuse/core";
+import { ref, watch } from "vue";
+import { useDisplay } from "vuetify";
 
 import TheAppBar from "@/components/TheAppBar.vue";
 import TheNavigationDrawer from "@/components/TheNavigationDrawer.vue";
-import TheSnackbarQueue from "@/components/TheSnackbarQueue.vue";
+import TheNotificationStack from "@/components/TheNotificationStack.vue";
 
-const [isNavigationShown, toggleNavigation] = useToggle();
+const { mdAndUp } = useDisplay();
+const drawer = ref(mdAndUp.value);
+
+watch(mdAndUp, (isDesktop) => {
+  drawer.value = isDesktop;
+});
 </script>
+
+<style scoped>
+.main-layout {
+  height: 100dvh;
+  overflow: hidden;
+}
+</style>

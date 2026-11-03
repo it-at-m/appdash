@@ -1,11 +1,4 @@
-CREATE TABLE type_value (
-    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    type VARCHAR(100) NOT NULL,
-    name TEXT NOT NULL,
-    CONSTRAINT uq_type_value_type_name UNIQUE (type, name)
-);
-
-CREATE INDEX idx_type_value_type ON type_value(type);
+CREATE SEQUENCE app_ekey_seq START WITH 1 INCREMENT BY 1;
 
 CREATE TABLE app (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -17,50 +10,55 @@ CREATE TABLE app (
     description TEXT,
     bundle_id TEXT,
     appstore_id TEXT,
-    e_key TEXT,
+    e_key TEXT NOT NULL DEFAULT ('E' || LPAD(nextval('app_ekey_seq')::TEXT, 5, '0')),
     epic_key TEXT,
     privacy_policy TEXT,
     website TEXT,
     is_internal BOOLEAN,
-    priority_id BIGINT REFERENCES type_value(id),
-    category_id BIGINT REFERENCES type_value(id),
-    mbuc_id BIGINT REFERENCES type_value(id),
-    source_id BIGINT REFERENCES type_value(id),
-    visibility_id BIGINT REFERENCES type_value(id)
+    priority TEXT,
+    category TEXT,
+    mbuc TEXT,
+    source TEXT,
+    visibility TEXT,
+    CONSTRAINT uq_app_e_key UNIQUE (e_key)
 );
 
-CREATE INDEX idx_app_priority ON app(priority_id);
-CREATE INDEX idx_app_category ON app(category_id);
-CREATE INDEX idx_app_mbuc ON app(mbuc_id);
-CREATE INDEX idx_app_source ON app(source_id);
-CREATE INDEX idx_app_visibility ON app(visibility_id);
+CREATE INDEX idx_app_priority ON app(priority);
+CREATE INDEX idx_app_category ON app(category);
+CREATE INDEX idx_app_mbuc ON app(mbuc);
+CREATE INDEX idx_app_source ON app(source);
+CREATE INDEX idx_app_visibility ON app(visibility);
 
 CREATE TABLE app_customer_info (
     app_id BIGINT NOT NULL REFERENCES app(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (app_id, mapping_key)
+    PRIMARY KEY (app_id, sort_order)
 );
 
 CREATE TABLE app_url_info (
     app_id BIGINT NOT NULL REFERENCES app(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (app_id, mapping_key)
+    PRIMARY KEY (app_id, sort_order)
 );
 
 CREATE TABLE app_img_info (
     app_id BIGINT NOT NULL REFERENCES app(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (app_id, mapping_key)
+    PRIMARY KEY (app_id, sort_order)
 );
 
 CREATE TABLE app_privacy_info (
     app_id BIGINT NOT NULL REFERENCES app(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (app_id, mapping_key)
+    PRIMARY KEY (app_id, sort_order)
 );
 
 CREATE TABLE app_process (
@@ -75,77 +73,87 @@ CREATE TABLE app_process (
     mdm TEXT,
     is_pilot BOOLEAN,
     is_critical BOOLEAN,
-    os_id BIGINT REFERENCES type_value(id),
-    trend_id BIGINT REFERENCES type_value(id),
-    number_of_users_id BIGINT REFERENCES type_value(id),
-    status_id BIGINT REFERENCES type_value(id),
-    lane_id BIGINT REFERENCES type_value(id),
-    viv_id BIGINT REFERENCES type_value(id),
+    os TEXT,
+    trend TEXT,
+    number_of_users TEXT,
+    status TEXT,
+    confidentiality TEXT,
+    integrity TEXT,
+    availability TEXT,
     app_id BIGINT REFERENCES app(id) ON DELETE CASCADE
 );
 
 CREATE INDEX idx_app_process_app ON app_process(app_id);
-CREATE INDEX idx_app_process_os ON app_process(os_id);
-CREATE INDEX idx_app_process_trend ON app_process(trend_id);
-CREATE INDEX idx_app_process_num_users ON app_process(number_of_users_id);
-CREATE INDEX idx_app_process_status ON app_process(status_id);
-CREATE INDEX idx_app_process_lane ON app_process(lane_id);
-CREATE INDEX idx_app_process_viv ON app_process(viv_id);
+CREATE INDEX idx_app_process_os ON app_process(os);
+CREATE INDEX idx_app_process_trend ON app_process(trend);
+CREATE INDEX idx_app_process_num_users ON app_process(number_of_users);
+CREATE INDEX idx_app_process_status ON app_process(status);
+CREATE INDEX idx_app_process_confidentiality ON app_process(confidentiality);
+CREATE INDEX idx_app_process_integrity ON app_process(integrity);
+CREATE INDEX idx_app_process_availability ON app_process(availability);
 
 CREATE TABLE app_process_customer_info (
     app_process_id BIGINT NOT NULL REFERENCES app_process(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (app_process_id, mapping_key)
+    PRIMARY KEY (app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_url_info (
     app_process_id BIGINT NOT NULL REFERENCES app_process(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (app_process_id, mapping_key)
+    PRIMARY KEY (app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_rsm_key_info (
     app_process_id BIGINT NOT NULL REFERENCES app_process(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (app_process_id, mapping_key)
+    PRIMARY KEY (app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_comment_info (
     app_process_id BIGINT NOT NULL REFERENCES app_process(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (app_process_id, mapping_key)
+    PRIMARY KEY (app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_license_info (
     app_process_id BIGINT NOT NULL REFERENCES app_process(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (app_process_id, mapping_key)
+    PRIMARY KEY (app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_cloud_info (
     app_process_id BIGINT NOT NULL REFERENCES app_process(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (app_process_id, mapping_key)
+    PRIMARY KEY (app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_client_info (
     app_process_id BIGINT NOT NULL REFERENCES app_process(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (app_process_id, mapping_key)
+    PRIMARY KEY (app_process_id, sort_order)
 );
 
 CREATE TABLE app_process_origin_info (
     app_process_id BIGINT NOT NULL REFERENCES app_process(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (app_process_id, mapping_key)
+    PRIMARY KEY (app_process_id, sort_order)
 );
 
 CREATE TABLE scan (
@@ -157,14 +165,14 @@ CREATE TABLE scan (
     version TEXT,
     score INTEGER,
     cnt_files INTEGER,
-    file_type_id BIGINT REFERENCES type_value(id),
-    provider_id BIGINT REFERENCES type_value(id),
+    file_type TEXT,
+    provider TEXT,
     app_process_id BIGINT REFERENCES app_process(id) ON DELETE CASCADE
 );
 
 CREATE INDEX idx_scan_app_process ON scan(app_process_id);
-CREATE INDEX idx_scan_file_type ON scan(file_type_id);
-CREATE INDEX idx_scan_provider ON scan(provider_id);
+CREATE INDEX idx_scan_file_type ON scan(file_type);
+CREATE INDEX idx_scan_provider ON scan(provider);
 
 CREATE TABLE app_group (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -198,18 +206,16 @@ CREATE TABLE cosu (
     mdm TEXT,
     e_key TEXT,
     epic_key TEXT,
-    number_of_users_id BIGINT REFERENCES type_value(id),
-    priority_id BIGINT REFERENCES type_value(id),
-    os_id BIGINT REFERENCES type_value(id),
-    status_id BIGINT REFERENCES type_value(id),
-    lane_id BIGINT REFERENCES type_value(id)
+    number_of_users TEXT,
+    priority TEXT,
+    os TEXT,
+    status TEXT
 );
 
-CREATE INDEX idx_cosu_num_users ON cosu(number_of_users_id);
-CREATE INDEX idx_cosu_priority ON cosu(priority_id);
-CREATE INDEX idx_cosu_os ON cosu(os_id);
-CREATE INDEX idx_cosu_status ON cosu(status_id);
-CREATE INDEX idx_cosu_lane ON cosu(lane_id);
+CREATE INDEX idx_cosu_num_users ON cosu(number_of_users);
+CREATE INDEX idx_cosu_priority ON cosu(priority);
+CREATE INDEX idx_cosu_os ON cosu(os);
+CREATE INDEX idx_cosu_status ON cosu(status);
 
 CREATE TABLE cosu_assignment (
     cosu_id BIGINT NOT NULL REFERENCES cosu(id) ON DELETE CASCADE,
@@ -221,30 +227,34 @@ CREATE INDEX idx_cosu_assign_app ON cosu_assignment(app_id);
 
 CREATE TABLE cosu_comment_info (
     cosu_id BIGINT NOT NULL REFERENCES cosu(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (cosu_id, mapping_key)
+    PRIMARY KEY (cosu_id, sort_order)
 );
 
 CREATE TABLE cosu_url_info (
     cosu_id BIGINT NOT NULL REFERENCES cosu(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (cosu_id, mapping_key)
+    PRIMARY KEY (cosu_id, sort_order)
 );
 
 CREATE TABLE cosu_client_info (
     cosu_id BIGINT NOT NULL REFERENCES cosu(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (cosu_id, mapping_key)
+    PRIMARY KEY (cosu_id, sort_order)
 );
 
 CREATE TABLE cosu_origin_info (
     cosu_id BIGINT NOT NULL REFERENCES cosu(id) ON DELETE CASCADE,
+    sort_order INT NOT NULL,
     mapping_key VARCHAR(255) NOT NULL,
     mapping_value TEXT,
-    PRIMARY KEY (cosu_id, mapping_key)
+    PRIMARY KEY (cosu_id, sort_order)
 );
 
 CREATE TABLE timeline_event (
@@ -252,12 +262,12 @@ CREATE TABLE timeline_event (
     type INTEGER,
     timestamp_start TIMESTAMPTZ NOT NULL,
     timestamp_end TIMESTAMPTZ,
-    status_id BIGINT NOT NULL REFERENCES type_value(id),
+    status TEXT,
     app_process_id BIGINT NOT NULL REFERENCES app_process(id) ON DELETE CASCADE
 );
 
 CREATE INDEX idx_timeline_event_app_process ON timeline_event(app_process_id);
-CREATE INDEX idx_timeline_event_status ON timeline_event(status_id);
+CREATE INDEX idx_timeline_event_status ON timeline_event(status);
 
 CREATE TABLE ai_scan_report (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

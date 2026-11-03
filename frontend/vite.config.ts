@@ -52,10 +52,7 @@ export default defineConfig(({ mode }) => {
           "./src/locales/*.json"
         ),
       }),
-      {
-        ...EncodeBracketsPlugin(),
-        apply: "serve", // Ensures plugin is only applied during serve, see https://vite.dev/guide/using-plugins#conditional-application
-      },
+      EncodeBracketsPlugin(),
     ],
     server: {
       host: true,

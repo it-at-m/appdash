@@ -10,6 +10,8 @@ servers:
 tags:
   - name: Apps
     description: Related to apps
+  - name: Processes
+    description: Related to processes
 
 security:
   - bearerAuth: []
@@ -43,7 +45,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/AppResponseDTO"
+                  $ref: "#/components/schemas/AppSummaryDTO"
     post:
       tags:
         - Apps
@@ -53,14 +55,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AppRequestDTO"
+              $ref: "#/components/schemas/AppDetailDTO"
       responses:
         "201":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AppResponseDTO"
+                $ref: "#/components/schemas/AppDetailDTO"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
@@ -86,7 +88,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AppResponseDTO"
+                $ref: "#/components/schemas/AppDetailDTO"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
@@ -110,14 +112,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AppRequestDTO"
+              $ref: "#/components/schemas/AppDetailDTO"
       responses:
         "200":
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AppResponseDTO"
+                $ref: "#/components/schemas/AppDetailDTO"
         "400":
           $ref: "#/components/responses/BadRequest"
         "404":
@@ -173,6 +175,95 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/apps/{appId}/processes:
+    post:
+      tags:
+        - Processes
+      operationId: createAppProcess
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppProcessDetailDTO"
+      responses:
+        "201":
+          description: Process created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppProcessDetailDTO"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/apps/{appId}/processes/{processId}:
+    put:
+      tags:
+        - Processes
+      operationId: updateAppProcess
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: processId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppProcessDetailDTO"
+      responses:
+        "200":
+          description: Process updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppProcessDetailDTO"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    delete:
+      tags:
+        - Processes
+      operationId: deleteAppProcess
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: processId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "204":
+          description: Process deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
 
 components:
   securitySchemes:
@@ -238,168 +329,187 @@ components:
         value:
           type: string
 
-    AppRequestDTO:
+    AppBaseDTO:
       type: object
       required:
         - name
       properties:
-        name:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        timestampCreated:
           type: string
-          minLength: 1
-        creator:
+          format: date-time
+          readOnly: true
+        timestampUpdated:
+          type: string
+          format: date-time
+          readOnly: true
+        name:
           type: string
         img:
           type: string
-        description:
-          type: string
-        bundleId:
-          type: string
-        appstoreId:
-          type: string
+          readOnly: true
         eKey:
           type: string
-        epicKey:
-          type: string
-        privacyPolicy:
-          type: string
-        website:
-          type: string
+        priority:
+          $ref: "#/components/schemas/Priority"
+        category:
+          $ref: "#/components/schemas/Category"
+        mbuc:
+          $ref: "#/components/schemas/Mbuc"
+        visibility:
+          $ref: "#/components/schemas/Visibility"
         isInternal:
           type: boolean
-        priorityId:
-          type: integer
-          format: int64
-        categoryId:
-          type: integer
-          format: int64
-        mbucId:
-          type: integer
-          format: int64
-        visibilityId:
-          type: integer
-          format: int64
-        customerInfos:
-          type: array
-          items:
-            $ref: "#/components/schemas/InfoMappingDTO"
-        urlInfos:
-          type: array
-          items:
-            $ref: "#/components/schemas/InfoMappingDTO"
-        imgInfos:
-          type: array
-          items:
-            $ref: "#/components/schemas/InfoMappingDTO"
-        privacyInfos:
-          type: array
-          items:
-            $ref: "#/components/schemas/InfoMappingDTO"
 
-    AppResponseDTO:
+    AppSummaryDTO:
+      allOf:
+        - $ref: "#/components/schemas/AppBaseDTO"
+        - type: object
+          properties:
+            appProcesses:
+              type: array
+              items:
+                $ref: "#/components/schemas/AppProcessSummaryDTO"
+
+    AppDetailDTO:
+      allOf:
+        - $ref: "#/components/schemas/AppBaseDTO"
+        - type: object
+          properties:
+            creator:
+              type: string
+              readOnly: true
+            description:
+              type: string
+            bundleId:
+              type: string
+            appstoreId:
+              type: string
+            epicKey:
+              type: string
+            privacyPolicy:
+              type: string
+              readOnly: true
+            website:
+              type: string
+              readOnly: true
+            customerInfos:
+              type: array
+              items:
+                $ref: "#/components/schemas/InfoMappingDTO"
+            urlInfos:
+              type: array
+              items:
+                $ref: "#/components/schemas/InfoMappingDTO"
+            imgInfos:
+              type: array
+              readOnly: true
+              items:
+                $ref: "#/components/schemas/InfoMappingDTO"
+            privacyInfos:
+              type: array
+              readOnly: true
+              items:
+                $ref: "#/components/schemas/InfoMappingDTO"
+            appProcesses:
+              type: array
+              items:
+                $ref: "#/components/schemas/AppProcessDetailDTO"
+            cosuIds:
+              type: array
+              items:
+                type: integer
+                format: int64
+            appGroupIds:
+              type: array
+              items:
+                type: integer
+                format: int64
+
+    AppProcessSummaryDTO:
       type: object
       properties:
         id:
           type: integer
           format: int64
+          readOnly: true
         timestampCreated:
           type: string
           format: date-time
+          readOnly: true
         timestampUpdated:
           type: string
           format: date-time
-        name:
-          type: string
-        creator:
-          type: string
-        img:
-          type: string
-        description:
-          type: string
-        bundleId:
-          type: string
-        appstoreId:
-          type: string
-        eKey:
-          type: string
-        epicKey:
-          type: string
-        privacyPolicy:
-          type: string
-        website:
-          type: string
-        isInternal:
-          type: boolean
-        priorityId:
-          type: integer
-          format: int64
-        categoryId:
-          type: integer
-          format: int64
-        mbucId:
-          type: integer
-          format: int64
-        visibilityId:
-          type: integer
-          format: int64
-        customerInfos:
-          type: array
-          items:
-            $ref: "#/components/schemas/InfoMappingDTO"
-        urlInfos:
-          type: array
-          items:
-            $ref: "#/components/schemas/InfoMappingDTO"
-        imgInfos:
-          type: array
-          items:
-            $ref: "#/components/schemas/InfoMappingDTO"
-        privacyInfos:
-          type: array
-          items:
-            $ref: "#/components/schemas/InfoMappingDTO"
-        appProcesses:
-          type: array
-          items:
-            $ref: "#/components/schemas/AppProcessResponseDTO"
-
-    AppProcessResponseDTO:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int64
-        timestampCreated:
-          type: string
-          format: date-time
-        timestampUpdated:
-          type: string
-          format: date-time
-        description:
-          type: string
-        mdm:
-          type: string
+          readOnly: true
         isPilot:
           type: boolean
         isCritical:
           type: boolean
-        osId:
-          type: integer
-          format: int64
-        trendId:
-          type: integer
-          format: int64
-        numberOfUsersId:
-          type: integer
-          format: int64
-        statusId:
-          type: integer
-          format: int64
-        laneId:
-          type: integer
-          format: int64
-        vivId:
-          type: integer
-          format: int64
+        os:
+          $ref: "#/components/schemas/OS"
+        status:
+          $ref: "#/components/schemas/Status"
+        clientInfos:
+          type: array
+          items:
+            $ref: "#/components/schemas/InfoMappingDTO"
+
+    AppProcessDetailDTO:
+      allOf:
+        - $ref: "#/components/schemas/AppProcessSummaryDTO"
+        - type: object
+          properties:
+            description:
+              type: string
+            mdm:
+              type: string
+              readOnly: true
+            trend:
+              readOnly: true
+              $ref: "#/components/schemas/Trend"
+            numberOfUsers:
+              $ref: "#/components/schemas/NumberOfUsers"
+            confidentiality:
+              $ref: "#/components/schemas/ProtectionLevel"
+            integrity:
+              $ref: "#/components/schemas/ProtectionLevel"
+            availability:
+              $ref: "#/components/schemas/ProtectionLevel"
+            customerInfos:
+              type: array
+              items:
+                $ref: "#/components/schemas/InfoMappingDTO"
+            urlInfos:
+              type: array
+              items:
+                $ref: "#/components/schemas/InfoMappingDTO"
+            rsmKeyInfos:
+              type: array
+              items:
+                $ref: "#/components/schemas/InfoMappingDTO"
+            commentInfos:
+              type: array
+              items:
+                $ref: "#/components/schemas/InfoMappingDTO"
+            licenseInfos:
+              type: array
+              items:
+                $ref: "#/components/schemas/InfoMappingDTO"
+            cloudInfos:
+              type: array
+              items:
+                $ref: "#/components/schemas/InfoMappingDTO"
+            clientInfos:
+              type: array
+              items:
+                $ref: "#/components/schemas/InfoMappingDTO"
+            originInfos:
+              type: array
+              items:
+                $ref: "#/components/schemas/InfoMappingDTO"
 
     AppRevisionDTO:
       type: object
@@ -415,4 +525,112 @@ components:
         username:
           type: string
         entity:
-          $ref: "#/components/schemas/AppResponseDTO"
+          $ref: "#/components/schemas/AppDetailDTO"
+
+    #Enums
+    Priority:
+      type: string
+      enum:
+        - HIGHEST
+        - HIGH
+        - DEFAULT
+        - LOW
+        - LOWEST
+    Category:
+      type: string
+      enum:
+        - DEFAULT
+        - SOCIAL
+        - HARDWARE
+        - TEMPORARY
+        - COSU
+        - TOOLS
+    Mbuc:
+      type: string
+      enum:
+        - MAKE
+        - BUY
+        - USE
+        - CREATE
+    Visibility:
+      type: string
+      enum:
+        - PUBLIC
+        - SERVICE
+        - PRIVATE
+    OS:
+      type: string
+      enum:
+        - IOS
+        - ANDROID
+    Trend:
+      type: string
+      enum:
+        - RISING
+        - STABLE
+        - FALLING
+    NumberOfUsers:
+      type: string
+      enum:
+        - HIGH
+        - MEDIUM
+        - LOW
+    Status:
+      type: string
+      enum:
+        - PLANNED
+        - IN_PROGRESS
+        - RESUBMISSION
+        - WAITING
+        - WAITING_FOR_CUSTOMER
+        - WAITING_FOR_MANUFACTURER
+        - WAITING_FOR_DP
+        - WAITING_FOR_IS
+        - WAITING_FOR_DP_IS
+        - PRODUCTIVE
+        - REJECTED
+        - STOPPED
+        - PUBLIC
+    ProtectionLevel:
+      type: string
+      enum:
+        - L1
+        - L2
+        - L3
+        - L4
+    FileType:
+      type: string
+      enum:
+        - IPA
+        - APK
+    Provider:
+      type: string
+      enum:
+        - MOBSF
+        - OSTORLAB
+        - APPCENTER
+    Client:
+      type: string
+      enum:
+        - AWM
+        - ITM
+        - MSE
+        - PZI
+        - MKS
+        - DBM
+        - KVR
+        - KOM
+        - RAW
+        - SOZ
+        - RBS
+        - KULT
+        - GSR
+        - POR
+        - DIR
+        - RIT
+        - SKA
+        - BAU
+        - MOR
+        - PLAN
+        - RKU
+        - STADTWEIT

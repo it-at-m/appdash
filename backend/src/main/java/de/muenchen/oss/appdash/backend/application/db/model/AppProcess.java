@@ -1,19 +1,25 @@
 package de.muenchen.oss.appdash.backend.application.db.model;
 
-import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
-
 import de.muenchen.oss.appdash.backend.Constants;
 import de.muenchen.oss.appdash.backend.common.BaseLongEntity;
+import de.muenchen.oss.appdash.backend.openapi.model.NumberOfUsers;
+import de.muenchen.oss.appdash.backend.openapi.model.OS;
+import de.muenchen.oss.appdash.backend.openapi.model.ProtectionLevel;
+import de.muenchen.oss.appdash.backend.openapi.model.Status;
+import de.muenchen.oss.appdash.backend.openapi.model.Trend;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import java.time.Instant;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -69,35 +75,33 @@ public class AppProcess extends BaseLongEntity {
   @Column(name = "is_critical")
   private Boolean isCritical;
 
-  @ManyToOne
-  @JoinColumn(name = "os_id")
-  @Audited(targetAuditMode = NOT_AUDITED)
-  private TypeValue os;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "os", columnDefinition = Constants.COLUMN_TYPE_TEXT)
+  private OS os;
 
-  @ManyToOne
-  @JoinColumn(name = "trend_id")
-  @Audited(targetAuditMode = NOT_AUDITED)
-  private TypeValue trend;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "trend", columnDefinition = Constants.COLUMN_TYPE_TEXT)
+  private Trend trend;
 
-  @ManyToOne
-  @JoinColumn(name = "number_of_users_id")
-  @Audited(targetAuditMode = NOT_AUDITED)
-  private TypeValue numberOfUsers;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "number_of_users", columnDefinition = Constants.COLUMN_TYPE_TEXT)
+  private NumberOfUsers numberOfUsers;
 
-  @ManyToOne
-  @JoinColumn(name = "status_id")
-  @Audited(targetAuditMode = NOT_AUDITED)
-  private TypeValue status;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "status", columnDefinition = Constants.COLUMN_TYPE_TEXT)
+  private Status status;
 
-  @ManyToOne
-  @JoinColumn(name = "lane_id")
-  @Audited(targetAuditMode = NOT_AUDITED)
-  private TypeValue lane;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "confidentiality", columnDefinition = Constants.COLUMN_TYPE_TEXT)
+  private ProtectionLevel confidentiality;
 
-  @ManyToOne
-  @JoinColumn(name = "viv_id")
-  @Audited(targetAuditMode = NOT_AUDITED)
-  private TypeValue viv;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "integrity", columnDefinition = Constants.COLUMN_TYPE_TEXT)
+  private ProtectionLevel integrity;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "availability", columnDefinition = Constants.COLUMN_TYPE_TEXT)
+  private ProtectionLevel availability;
 
   @ManyToOne
   @JoinColumn(name = "app_id")
@@ -108,47 +112,55 @@ public class AppProcess extends BaseLongEntity {
   @CollectionTable(
       name = "app_process_customer_info",
       joinColumns = @JoinColumn(name = "app_process_id"))
-  private Set<InfoMapping> customerInfos = new HashSet<>();
+  @OrderColumn(name = "sort_order")
+  private List<InfoMapping> customerInfos = new ArrayList<>();
 
   @ElementCollection
   @CollectionTable(
       name = "app_process_url_info",
       joinColumns = @JoinColumn(name = "app_process_id"))
-  private Set<InfoMapping> urlInfos = new HashSet<>();
+  @OrderColumn(name = "sort_order")
+  private List<InfoMapping> urlInfos = new ArrayList<>();
 
   @ElementCollection
   @CollectionTable(
       name = "app_process_rsm_key_info",
       joinColumns = @JoinColumn(name = "app_process_id"))
-  private Set<InfoMapping> rsmKeyInfos = new HashSet<>();
+  @OrderColumn(name = "sort_order")
+  private List<InfoMapping> rsmKeyInfos = new ArrayList<>();
 
   @ElementCollection
   @CollectionTable(
       name = "app_process_comment_info",
       joinColumns = @JoinColumn(name = "app_process_id"))
-  private Set<InfoMapping> commentInfos = new HashSet<>();
+  @OrderColumn(name = "sort_order")
+  private List<InfoMapping> commentInfos = new ArrayList<>();
 
   @ElementCollection
   @CollectionTable(
       name = "app_process_license_info",
       joinColumns = @JoinColumn(name = "app_process_id"))
-  private Set<InfoMapping> license = new HashSet<>();
+  @OrderColumn(name = "sort_order")
+  private List<InfoMapping> licenseInfos = new ArrayList<>();
 
   @ElementCollection
   @CollectionTable(
       name = "app_process_cloud_info",
       joinColumns = @JoinColumn(name = "app_process_id"))
-  private Set<InfoMapping> cloudInfos = new HashSet<>();
+  @OrderColumn(name = "sort_order")
+  private List<InfoMapping> cloudInfos = new ArrayList<>();
 
   @ElementCollection
   @CollectionTable(
       name = "app_process_client_info",
       joinColumns = @JoinColumn(name = "app_process_id"))
-  private Set<InfoMapping> clientInfos = new HashSet<>();
+  @OrderColumn(name = "sort_order")
+  private List<InfoMapping> clientInfos = new ArrayList<>();
 
   @ElementCollection
   @CollectionTable(
       name = "app_process_origin_info",
       joinColumns = @JoinColumn(name = "app_process_id"))
-  private Set<InfoMapping> originInfos = new HashSet<>();
+  @OrderColumn(name = "sort_order")
+  private List<InfoMapping> originInfos = new ArrayList<>();
 }

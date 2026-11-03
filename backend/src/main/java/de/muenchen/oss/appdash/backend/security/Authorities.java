@@ -11,8 +11,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 public final class Authorities {
   // Role based auth (default)
   public static final String ADMIN = "hasAnyRole('admin')";
-  public static final String BETRIEB = "hasAnyRole('betrieb')";
-  public static final String USER = "hasAnyRole('user')";
+  public static final String BETRIEB = "hasAnyRole('admin', 'betrieb')";
+  public static final String USER = "hasAnyRole('admin', 'betrieb', 'user')";
 
   private Authorities() {
     throw new UnsupportedOperationException("This is a utility class and cannot be instantiated");

@@ -5,7 +5,6 @@ import { de as deVuetify } from "vuetify/locale";
 
 import deApp from "@/locales/de.json";
 
-type MessageSchema = typeof deApp;
 type Locales = "de";
 
 const messages = {
@@ -45,7 +44,7 @@ const datetimeFormats: Record<Locales, Record<string, DateTimeOptions>> = {
   },
 };
 
-export default createI18n<[MessageSchema], Locales>({
+export default createI18n({
   legacy: false,
   locale: "de",
   fallbackLocale: "de",

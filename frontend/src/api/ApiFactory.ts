@@ -1,14 +1,14 @@
 import type { RequestContext } from "@/api/generated/appdash-backend";
 
-import { getSecurityHeaders } from "@/api/fetch-utils.ts";
+import { getSecurityHeaders } from "@/api/fetch-utils";
 import { BaseAPI, Configuration } from "@/api/generated/appdash-backend";
-import { BASE_API_PATH } from "@/constants.ts";
+import { BASE_API_PATH } from "@/constants";
 
 type ApiCtor<T extends BaseAPI> = new (config: Configuration) => T;
 
 const instances = new Map<ApiCtor<BaseAPI>, BaseAPI>();
 
-async function customFetch(url: string, init?: RequestInit) {
+async function customFetch(url: string, init?: RequestInit): Promise<Response> {
   const customInit: RequestInit = {
     ...init,
     mode: "cors",
@@ -16,7 +16,13 @@ async function customFetch(url: string, init?: RequestInit) {
     redirect: "manual",
   };
 
-  return fetch(url, customInit);
+  const response = await fetch(url, customInit);
+
+  if (response.type === "opaqueredirect") {
+    location.reload();
+  }
+
+  return response;
 }
 
 function createConfig(): Configuration {

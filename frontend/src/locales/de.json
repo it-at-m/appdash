@@ -1,41 +1,350 @@
 {
   "app": {
     "name": {
-      "part1": "refarch-",
-      "part2": "frontend",
+      "part1": "App",
+      "part2": "Insight",
       "full": "@:app.name.part1@:app.name.part2"
     }
   },
-  "common": {
-    "yes": "Ja",
-    "no": "Nein",
-    "actions": {
-      "search": "Suchen"
+  "enums": {
+    "priority": {
+      "HIGHEST": "Höchste",
+      "HIGH": "Hoch",
+      "DEFAULT": "Normal",
+      "LOW": "Niedrig",
+      "LOWEST": "Niedrigste"
     },
-    "messages": {
-      "unsavedChangesDialogTitle": "Ungespeicherte Änderungen",
-      "unsavedChangesDialogText": "Es sind ungespeicherte Änderungen vorhanden. Wollen Sie die Seite verlassen?"
+    "category": {
+      "DEFAULT": "Standard",
+      "SOCIAL": "Social Media",
+      "HARDWARE": "Hardware Steuerung",
+      "TEMPORARY": "Temporär",
+      "COSU": "COSU",
+      "TOOLS": "COBO-Tools"
+    },
+    "mbuc": {
+      "USE": "Use",
+      "BUY": "Buy",
+      "MAKE": "Make",
+      "CREATE": "Create"
+    },
+    "visibility": {
+      "PUBLIC": "Öffentlich einsehbar",
+      "SERVICE": "Nur Service",
+      "PRIVATE": "Nur Admins"
+    },
+    "os": {
+      "ANDROID": "Android",
+      "IOS": "iOS"
+    },
+    "trend": {
+      "RISING": "Steigend",
+      "STABLE": "Gleichbleibend",
+      "FALLING": "Fallend"
+    },
+    "numberOfUsers": {
+      "HIGH": ">100",
+      "MEDIUM": "<100",
+      "LOW": "<10"
+    },
+    "status": {
+      "PLANNED": "Geplant",
+      "IN_PROGRESS": "In Bearbeitung",
+      "RESUBMISSION": "Wiedervorlage",
+      "WAITING": "Wartet",
+      "WAITING_FOR_CUSTOMER": "Wartet auf Kunden",
+      "WAITING_FOR_MANUFACTURER": "Wartet auf Hersteller",
+      "WAITING_FOR_DP": "Wartet auf DS",
+      "WAITING_FOR_IS": "Wartet auf IT-Sec",
+      "WAITING_FOR_DP_IS": "Wartet auf DS und IT-Sec",
+      "PRODUCTIVE": "Produktiv",
+      "REJECTED": "Abgelehnt",
+      "STOPPED": "Gestoppt",
+      "PUBLIC": "Public"
+    },
+    "protectionLevel": {
+      "L1": "1",
+      "L2": "2",
+      "L3": "3",
+      "L4": "4"
+    },
+    "fileType": {
+      "IPA": "ipa",
+      "APK": "apk"
+    },
+    "provider": {
+      "MOBSF": "MobSF",
+      "OSTORLAB": "Ostorlab",
+      "APPCENTER": "AC Scanner"
+    },
+    "client": {
+      "AWM": "AWM",
+      "ITM": "it{'@'}M",
+      "MSE": "MSE",
+      "PZI": "PZI",
+      "MKS": "MKS",
+      "DBM": "DBM",
+      "KVR": "KVR",
+      "KOM": "KOM",
+      "RAW": "RAW",
+      "SOZ": "SOZ",
+      "RBS": "RBS",
+      "KULT": "KULT",
+      "GSR": "GSR",
+      "POR": "POR",
+      "DIR": "DIR",
+      "RIT": "RIT",
+      "SKA": "SKA",
+      "BAU": "BAU",
+      "MOR": "MOR",
+      "PLAN": "PLAN",
+      "RKU": "RKU"
+    }
+  },
+  "common": {
+    "pilot": "Pilotierung",
+    "critical": "Kritisch",
+    "internal": "Intern",
+    "notLoggedIn": "Bitte melden Sie sich an",
+    "notAvailable": "Nicht verfügbar",
+    "invalidUrl": "Gültige URL erforderlich (http/https)",
+    "validationRequired": "Pflichtfeld",
+    "empty": "Keine Einträge gefunden",
+    "jiraProfile": "Jira Profil öffnen",
+    "changePicture": "Profilbild ändern",
+    "actions": {
+      "yes": "Ja",
+      "no": "Nein",
+      "search": "Suchen",
+      "back": "Zurück",
+      "edit": "Bearbeiten",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "add": "Hinzufügen",
+      "open": "Öffnen",
+      "delete": "Löschen",
+      "close": "Schließen"
     }
   },
   "views": {
-    "index": {
-      "navText": "Willkommen",
-      "header": "Willkommen beim @:app.name.full von it{'@'}M",
-      "isAdminText": "admin-Rolle vorhanden",
-      "isNotAdminText": "admin-Rolle fehlt",
-      "apiGatewayStatus": "Das API-Gateway ist:",
-      "backendStatus": "Das Backend ist:"
-    },
-    "getStarted": {
-      "navText": "Get Started",
-      "header": "Get Started",
-      "docsText": "Dokumentation für die RefArch ist hier zu finden:",
-      "docsLinks": {
-        "templates": "Dokumentation RefArch-Templates",
-        "main": "Dokumentation RefArch"
+    "home": {
+      "navText": "Home",
+      "header": "Home",
+      "status": {
+        "title": "Status"
+      },
+      "sh": {
+        "title": "Security Hotspots"
+      },
+      "rsc": {
+        "title": "Recent Status Change"
+      },
+      "overview": {
+        "title": "Overview"
       }
+    },
+    "apps": {
+      "navText": "Apps",
+      "header": "Apps",
+      "create": "Neue App erstellen",
+      "empty": {
+        "title": "Keine Apps gefunden",
+        "noResults": "Keine Treffer für '{query}'",
+        "resetFilter": "Filter zurücksetzen"
+      },
+      "filter": {
+        "title": "Filter",
+        "reset": "Filter zurücksetzen",
+        "availability": "Verfügbarkeit",
+        "types": {
+          "all": "Alle",
+          "internal": "Intern",
+          "external": "Extern"
+        }
+      }
+    },
+    "detail": {
+      "title": "Details",
+      "controlView": "Kontroll Ansicht",
+      "publicView": "Öffentliche Ansicht",
+      "appTab": {
+        "info": {
+          "title": "Informationen",
+          "name": "Name",
+          "bundleId": "Bundle ID",
+          "bundleIdPlaceholder": "de.muenchen.appcenter...",
+          "appstoreId": "AppStore ID",
+          "appstoreIdPlaceholder": "id...",
+          "category": "Kategorie",
+          "mbuc": "MBUC",
+          "visibility": "Sichtbarkeit",
+          "created": "Erstellt am",
+          "updated": "Aktualisiert am",
+          "eKey": "E-Key",
+          "epicKey": "Epic",
+          "priority": "Priorität"
+        },
+        "processes": {
+          "title": "Vorgänge",
+          "empty": "Keine Vorgänge gefunden"
+        },
+        "history": {
+          "title": "History",
+          "activity": {
+            "title": "Aktivität",
+            "empty": "Keine Aktivität gefunden"
+          },
+          "comments": {
+            "title": "Kommentare",
+            "empty": "Keine Kommentare gefunden"
+          }
+        },
+        "customer": {
+          "title": "Generelle Kundeninfo",
+          "infos": {
+            "title": "Infos",
+            "empty": "Keine Infos gefunden",
+            "titleLabel": "Öffentliche Bezeichnung",
+            "valueLabel": "Öffentliche Information"
+          },
+          "links": {
+            "title": "Links",
+            "empty": "Keine Links gefunden",
+            "titleLabel": "Öffentliche Bezeichnung",
+            "valueLabel": "Öffentlicher Link"
+          }
+        },
+        "files": {
+          "title": "Dateien",
+          "download": {
+            "title": "Download",
+            "empty": "Keine Dateien gefunden"
+          },
+          "upload": {
+            "title": "Upload",
+            "empty": "Keine hochgeladenen Dateien gefunden"
+          }
+        },
+        "scans": {
+          "title": "Scans",
+          "empty": "Keine Scans gefunden"
+        }
+      },
+      "processTab": {
+        "info": {
+          "client": "Kunde",
+          "os": "Betriebssystem",
+          "status": "Status",
+          "numberOfUsers": "Nutzeranzahl",
+          "tags": "Tags"
+        },
+        "rsm": {
+          "title": "Risikomanagement",
+          "viv": {
+            "title": "VIV",
+            "empty": "Kein VIV gefunden",
+            "titleLabel": "VIV-Bezeichnung",
+            "valueLabel": "VIV-Nummer"
+          },
+          "rsm": {
+            "title": "RSM-Vorgänge",
+            "empty": "Keine RSM-Vorgänge gefunden",
+            "titleLabel": "RSM-Bezeichnung",
+            "valueLabel": "RSM-Vorgang"
+          }
+        },
+        "extra": {
+          "title": "Sonderanforderungen",
+          "cloud": {
+            "title": "Cloud",
+            "empty": "Keine Cloud-Anbieter gefunden",
+            "titleLabel": "Cloud Beschreibung",
+            "valueLabel": "Cloud Name"
+          },
+          "ai": {
+            "title": "KI",
+            "empty": "Keine KI-Anbieter gefunden",
+            "titleLabel": "KI Beschreibung",
+            "valueLabel": "KI Name"
+          },
+          "licenses": {
+            "title": "Lizenzen",
+            "empty": "Keine Lizenzen gefunden",
+            "titleLabel": "Lizenz Beschreibung",
+            "valueLabel": "Lizenz Name"
+          }
+        },
+
+        "links": {
+          "title": "Verknüpfungen",
+          "website": "Webseite",
+          "privacy": "Privacy Policy"
+        },
+        "customer": {
+          "title": "Spezifische Kundeninfo"
+        },
+        "history": {
+          "title": "Timeline",
+          "comment": {
+            "title": "Kommentare",
+            "empty": "Keine Kommentare gefunden"
+          },
+          "timeline": {
+            "title": "Verlauf",
+            "empty": "Kein Verlauf gefunden"
+          }
+        }
+      }
+    },
+    "create": {
+      "header": "Neuen Eintrag erstellen",
+      "sectionTypeTitle": "1. Eintrag Typ",
+      "validationStoreUrl": "Bitte geben Sie einen gültigen Google Play oder App Store Link ein.",
+      "typeAppTitle": "App",
+      "typeAppDesc": "Standard mobile App (iOS oder Android) erstellen.",
+      "typeCosuTitle": "COSU",
+      "typeCosuDesc": "Corporate Owned Single Use Profil erstellen.",
+      "app": {
+        "submit": "App erstellen",
+        "sectionSetup": "2. Setup Auswahl",
+        "sectionApp": "3. App anlegen",
+        "sectionProcess": "4. Prozess anlegen (optional)",
+        "setupAutoTitle": "Automatisch",
+        "setupAutoDesc": "Store URL erforderlich, App-Daten werden automatisch bezogen.",
+        "setupManualTitle": "Manuell",
+        "setupManualDesc": "Eintrag muss manuell angelegt werden.",
+        "storeUrlLabel": "Store URL",
+        "storeUrlPlaceholder": "https://play.google.com/store/apps/details?id=...",
+        "appNameLabel": "App-Name"
+      },
+      "cosu": {
+        "title": "2. Cosu Anlegen"
+      }
+    },
+    "updates": {
+      "navText": "Updates",
+      "header": "Updates"
+    },
+    "settings": {
+      "navText": "Settings",
+      "header": "Settings"
+    },
+    "cosu": {
+      "navText": "COSU",
+      "header": "COSU"
+    },
+    "dashboard": {
+      "navText": "Dashboard",
+      "header": "Dashboard"
+    },
+    "overview": {
+      "navText": "Overview",
+      "header": "Overview"
+    },
+    "catchall": {
+      "header": "Page Not Found",
+      "text": "Diese Seite existiert nicht mehr oder wurde an einen anderen Ort verschoben.",
+      "button": "Zurück zur Startseite"
     }
-  },
-  "components": {},
-  "domain": {}
+  }
 }
