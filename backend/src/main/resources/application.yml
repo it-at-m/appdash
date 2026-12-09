@@ -3,17 +3,17 @@ spring:
     lazy-initialization: true
     banner-mode: console
   application:
-    name: "@project.artifactId@"
-    group: "@project.groupId@"
-    version: "@project.version@"
+    name: '@project.artifactId@'
+    group: '@project.groupId@'
+    version: '@project.version@'
   data:
     web:
       pageable:
         serialization-mode: via_dto
   datasource:
     url: ${SPRING_DATASOURCE_URL}
-    password: ${SPRING_DATASOURCE_USERNAME}
-    username: ${SPRING_DATASOURCE_PASSWORD}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
   jpa:
     hibernate:
       # schema is managed by Flyway, only validate
@@ -38,7 +38,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          authority-prefix: "ROLE_"
+          authority-prefix: 'ROLE_'
           authorities-claim-expressions: "['resource_access']['${refarch.security.client-id}']['roles']"
   threads:
     virtual:
@@ -74,14 +74,18 @@ spring:
         transport:
           protocol: smtp
         smtp:
-          auth: "true"
+          auth: 'true'
           starttls:
-            enable: "true"
-            required: "true"
-        debug: "false"
+            enable: 'true'
+            required: 'true'
+        debug: 'false'
 
 server:
-  forward-headers-strategy: framework
+  request:
+    header:
+      forwarded: # required to use Swagger UI behind a proxy (e.g. API gateway)
+        strategy: framework
+        use-prefix: true
   shutdown: graceful
   error:
     include-exception: false
@@ -153,9 +157,9 @@ info:
     name: ${spring.application.name}
     version: ${spring.application.version}
     group: ${spring.application.group}
-    description: "@project.description@"
+    description: '@project.description@'
   build:
-    java.version: "@java.version@"
+    java.version: '@java.version@'
 
 refarch:
   s3:
@@ -164,14 +168,16 @@ refarch:
     secret-key: ${REFARCH_S3_SECRET_KEY:}
 
 appcenter:
+  mail:
+    default-domain: ${APPCENTER_MAIL_DEFAULT_DOMAIN:@example.org}
   s3:
     appinsight:
       bucket: ${APPCENTER_S3_APPINSIGHT_BUCKET:}
-      upload-path: "appinsight"
+      upload-path: 'appinsight'
       apikey: ${APPCENTER_S3_APPINSIGHT_APIKEY:}
     togen:
       bucket: ${APPCENTER_S3_TOGEN_BUCKET:}
-      upload-path: "togen"
+      upload-path: 'togen'
       apikey: ${APPCENTER_S3_TOGEN_APIKEY:}
   network:
     connect-timeout: 5s

@@ -7,9 +7,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 @MappedSuperclass
 @NoArgsConstructor
@@ -20,6 +23,14 @@ public abstract class BaseLongEntity implements Serializable {
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
-  @Column(name = "id", updatable = false, unique = true)
+  @Column(name = "id", updatable = false)
   private Long id;
+
+  @CreationTimestamp
+  @Column(name = "timestamp_created", nullable = false, updatable = false)
+  private Instant timestampCreated;
+
+  @UpdateTimestamp
+  @Column(name = "timestamp_updated", nullable = false)
+  private Instant timestampUpdated;
 }

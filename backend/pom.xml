@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.2</version>
+        <version>4.2.0</version>
         <relativePath />
     </parent>
 
@@ -45,23 +45,23 @@
         <maven.compiler.release>${java.version}</maven.compiler.release>
 
         <!-- Linting & Formatting -->
-        <spotless-maven-plugin.version>3.10.0</spotless-maven-plugin.version>
+        <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
         <itm-java-codeformat.version>1.0.10</itm-java-codeformat.version>
         <pmd-maven-plugin.version>3.28.0</pmd-maven-plugin.version>
-        <spotbugs-maven-plugin.version>4.10.3.0</spotbugs-maven-plugin.version>
+        <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
         <!-- spotbugs-annotations.version must match the patch version of
         spotbugs-maven-plugin.version -->
-        <spotbugs-annotations.version>4.10.3</spotbugs-annotations.version>
+        <spotbugs-annotations.version>4.10.5</spotbugs-annotations.version>
         <findsecbugs-plugin.version>1.14.0</findsecbugs-plugin.version>
         <rewrite-maven-plugin.version>6.46.1</rewrite-maven-plugin.version>
         <rewrite-static-analysis.version>2.41.0</rewrite-static-analysis.version>
 
         <!-- Testing -->
-        <jacoco-maven-plugin.version>0.8.15</jacoco-maven-plugin.version>
+        <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <!-- argLine must be empty, definition needed for integration of Jacoco and Surefire via
         @{argLine} lazy property evaluation -->
         <argLine />
-        <archunit.version>1.5.0</archunit.version>
+        <archunit.version>1.5.1</archunit.version>
 
         <!-- Release -->
         <maven-release-plugin.version>3.3.1</maven-release-plugin.version>
@@ -293,12 +293,6 @@
             <artifactId>refarch-s3-integration-starter</artifactId>
             <version>${refarch-s3-integration-starter.version}</version>
         </dependency>
-
-        <!-- Hibernate Envers -->
-        <dependency>
-            <groupId>org.springframework.data</groupId>
-            <artifactId>spring-data-envers</artifactId>
-        </dependency>
     </dependencies>
 
     <build>
@@ -340,6 +334,11 @@
                             <groupId>com.github.therapi</groupId>
                             <artifactId>therapi-runtime-javadoc-scribe</artifactId>
                             <version>${therapi-runtime-javadoc.version}</version>
+                        </path>
+                        <path>
+                            <groupId>org.hibernate.orm</groupId>
+                            <artifactId>hibernate-processor</artifactId>
+                            <version>${hibernate.version}</version>
                         </path>
                     </annotationProcessorPaths>
                     <showDeprecation>true</showDeprecation>
@@ -397,6 +396,7 @@
 
                                 <!-- Clean Code settings -->
                                 <openApiNullable>false</openApiNullable>
+                                <serializableModel>true</serializableModel>
                                 <useTags>true</useTags>
                                 <performBeanValidation>true</performBeanValidation>
                                 <booleanGetterPrefix>is</booleanGetterPrefix>

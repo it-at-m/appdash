@@ -6,8 +6,8 @@
 [documentation]: https://refarch.oss.muenchen.de/templates
 [contribution-documentation]: https://refarch.oss.muenchen.de/contribute
 [itm-opensource]: https://opensource.muenchen.de/
-[license]: ../LICENSE
-[code-of-conduct]: ./CODE_OF_CONDUCT.md
+[license]: LICENSE
+[code-of-conduct]: CODE_OF_CONDUCT.md
 
 <!-- Project specific links -->
 [refarch-documentation]: https://refarch.oss.muenchen.de/
@@ -39,6 +39,15 @@ To learn more about the architecture itself, checkout its [documentation][refarc
 The templates are based on [Spring][spring-documentation] and [Vue.js][vuejs-documentation].
 
 ## Usage
+
+### Local Environment Setup
+
+Copy the committed `.env.example` templates before starting the frontend or backend locally (`.env` files are gitignored):
+
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
 
 To get set up and learn more about the templates, please check out the [Getting Started][getting-started-documentation] page.
 Also check the respective pages with suggestions on how to [develop][develop-documentation], [document][document-documentation] and [organize][organize-documentation] your project.

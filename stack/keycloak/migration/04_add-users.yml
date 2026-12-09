@@ -8,7 +8,7 @@ changes:
       firstName: none
       enabled: true
       emailVerified: true
-      email: none@none.com
+      email: none@example.org
   - updateUserPassword:
       name: none
       password: "none"
@@ -18,7 +18,7 @@ changes:
       firstName: user
       enabled: true
       emailVerified: true
-      email: user@user.com
+      email: user@example.org
   - updateUserPassword:
       name: user
       password: "user"
@@ -28,7 +28,7 @@ changes:
       firstName: betrieb
       enabled: true
       emailVerified: true
-      email: betrieb@betrieb.com
+      email: betrieb@example.org
   - updateUserPassword:
       name: betrieb
       password: "betrieb"
@@ -38,7 +38,7 @@ changes:
       firstName: admin
       enabled: true
       emailVerified: true
-      email: admin@admin.com
+      email: admin@example.org
   - updateUserPassword:
       name: admin
       password: "admin"

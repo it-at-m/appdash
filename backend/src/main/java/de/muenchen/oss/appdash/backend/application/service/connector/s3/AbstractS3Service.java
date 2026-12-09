@@ -24,6 +24,8 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Slf4j
 public abstract class AbstractS3Service {
+  private static final String PATH_SEPARATOR = "/";
+
   private final S3OutPort s3OutPort;
   private final S3JsonFilter s3JsonFilter;
 
@@ -148,8 +150,9 @@ public abstract class AbstractS3Service {
       return targetPath;
     }
     final String normalizedUploadPath =
-        baseUploadPath.endsWith("/") ? baseUploadPath : baseUploadPath + "/";
-    final String normalizedPath = targetPath.startsWith("/") ? targetPath.substring(1) : targetPath;
+        baseUploadPath.endsWith(PATH_SEPARATOR) ? baseUploadPath : baseUploadPath + PATH_SEPARATOR;
+    final String normalizedPath =
+        targetPath.startsWith(PATH_SEPARATOR) ? targetPath.substring(1) : targetPath;
     return normalizedUploadPath + normalizedPath;
   }
 }

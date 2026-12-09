@@ -7,18 +7,17 @@ import de.muenchen.oss.appdash.backend.openapi.model.Mbuc;
 import de.muenchen.oss.appdash.backend.openapi.model.Priority;
 import de.muenchen.oss.appdash.backend.openapi.model.Visibility;
 import jakarta.persistence.CascadeType;
-import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.OrderColumn;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
-import java.time.Instant;
+import java.io.Serial;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -27,12 +26,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.Generated;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.envers.Audited;
-import org.hibernate.envers.NotAudited;
-import org.hibernate.generator.EventType;
+import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.SQLRestriction;
 
 @Entity
 @Table(name = "app")
@@ -40,19 +35,8 @@ import org.hibernate.generator.EventType;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Audited
 public class App extends BaseLongEntity {
-  private static final long serialVersionUID = 1L;
-
-  @CreationTimestamp
-  @Column(name = "timestamp_created")
-  @NotAudited
-  private Instant timestampCreated;
-
-  @UpdateTimestamp
-  @Column(name = "timestamp_updated")
-  @NotAudited
-  private Instant timestampUpdated;
+  @Serial private static final long serialVersionUID = 1L;
 
   @Column(name = "name", columnDefinition = Constants.COLUMN_TYPE_TEXT)
   private String name;
@@ -71,10 +55,6 @@ public class App extends BaseLongEntity {
 
   @Column(name = "appstore_id", columnDefinition = Constants.COLUMN_TYPE_TEXT)
   private String appstoreId;
-
-  @Generated(event = EventType.INSERT)
-  @Column(name = "e_key", columnDefinition = Constants.COLUMN_TYPE_TEXT, insertable = false)
-  private String eKey;
 
   @Column(name = "epic_key", columnDefinition = Constants.COLUMN_TYPE_TEXT)
   private String epicKey;
@@ -104,30 +84,42 @@ public class App extends BaseLongEntity {
   @Column(name = "visibility", columnDefinition = Constants.COLUMN_TYPE_TEXT)
   private Visibility visibility;
 
-  @ElementCollection
-  @CollectionTable(name = "app_customer_info", joinColumns = @JoinColumn(name = "app_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "app", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_CUSTOMER)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> customerInfos = new ArrayList<>();
 
-  @ElementCollection
-  @CollectionTable(name = "app_url_info", joinColumns = @JoinColumn(name = "app_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "app", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_URL)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> urlInfos = new ArrayList<>();
 
-  @ElementCollection
-  @CollectionTable(name = "app_img_info", joinColumns = @JoinColumn(name = "app_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "app", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_IMG)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> imgInfos = new ArrayList<>();
 
-  @ElementCollection
-  @CollectionTable(name = "app_privacy_info", joinColumns = @JoinColumn(name = "app_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "app", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_PRIVACY)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> privacyInfos = new ArrayList<>();
 
-  @ManyToMany(mappedBy = "apps")
+  @ManyToMany
+  @JoinTable(
+      name = "cosu_assignment",
+      joinColumns = @JoinColumn(name = "app_id"),
+      inverseJoinColumns = @JoinColumn(name = "cosu_id"))
   private Set<Cosu> cosus = new HashSet<>();
 
-  @ManyToMany(mappedBy = "apps")
+  @ManyToMany
+  @JoinTable(
+      name = "app_group_assignment",
+      joinColumns = @JoinColumn(name = "app_id"),
+      inverseJoinColumns = @JoinColumn(name = "app_group_id"))
   private Set<AppGroup> appGroups = new HashSet<>();
 
   @OneToMany(mappedBy = "app", cascade = CascadeType.ALL, orphanRemoval = true)

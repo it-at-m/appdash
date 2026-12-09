@@ -7,16 +7,18 @@ import de.muenchen.oss.appdash.backend.openapi.model.OS;
 import de.muenchen.oss.appdash.backend.openapi.model.ProtectionLevel;
 import de.muenchen.oss.appdash.backend.openapi.model.Status;
 import de.muenchen.oss.appdash.backend.openapi.model.Trend;
-import jakarta.persistence.CollectionTable;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OrderColumn;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import java.io.Serial;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,12 +26,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.envers.Audited;
-import org.hibernate.envers.NotAudited;
+import org.hibernate.annotations.SQLRestriction;
 
 @Entity
 @Table(name = "app_process")
@@ -37,19 +37,8 @@ import org.hibernate.envers.NotAudited;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Audited
 public class AppProcess extends BaseLongEntity {
-  private static final long serialVersionUID = 1L;
-
-  @CreationTimestamp
-  @Column(name = "timestamp_created")
-  @NotAudited
-  private Instant timestampCreated;
-
-  @UpdateTimestamp
-  @Column(name = "timestamp_updated")
-  @NotAudited
-  private Instant timestampUpdated;
+  @Serial private static final long serialVersionUID = 1L;
 
   @Column(name = "timestamp_status_updated")
   private Instant timestampStatusUpdated;
@@ -103,64 +92,62 @@ public class AppProcess extends BaseLongEntity {
   @Column(name = "availability", columnDefinition = Constants.COLUMN_TYPE_TEXT)
   private ProtectionLevel availability;
 
-  @ManyToOne
+  @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "app_id")
   @OnDelete(action = OnDeleteAction.CASCADE)
   private App app;
 
-  @ElementCollection
-  @CollectionTable(
-      name = "app_process_customer_info",
-      joinColumns = @JoinColumn(name = "app_process_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "appProcess", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_CUSTOMER)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> customerInfos = new ArrayList<>();
 
-  @ElementCollection
-  @CollectionTable(
-      name = "app_process_url_info",
-      joinColumns = @JoinColumn(name = "app_process_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "appProcess", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_URL)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> urlInfos = new ArrayList<>();
 
-  @ElementCollection
-  @CollectionTable(
-      name = "app_process_rsm_key_info",
-      joinColumns = @JoinColumn(name = "app_process_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "appProcess", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_RSM_KEY)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> rsmKeyInfos = new ArrayList<>();
 
-  @ElementCollection
-  @CollectionTable(
-      name = "app_process_comment_info",
-      joinColumns = @JoinColumn(name = "app_process_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "appProcess", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_COMMENT)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> commentInfos = new ArrayList<>();
 
-  @ElementCollection
-  @CollectionTable(
-      name = "app_process_license_info",
-      joinColumns = @JoinColumn(name = "app_process_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "appProcess", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_LICENSE)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> licenseInfos = new ArrayList<>();
 
-  @ElementCollection
-  @CollectionTable(
-      name = "app_process_cloud_info",
-      joinColumns = @JoinColumn(name = "app_process_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "appProcess", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_CLOUD)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> cloudInfos = new ArrayList<>();
 
-  @ElementCollection
-  @CollectionTable(
-      name = "app_process_client_info",
-      joinColumns = @JoinColumn(name = "app_process_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "appProcess", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_AI)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
+  private List<InfoMapping> aiInfos = new ArrayList<>();
+
+  @OneToMany(mappedBy = "appProcess", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_CLIENT)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> clientInfos = new ArrayList<>();
 
-  @ElementCollection
-  @CollectionTable(
-      name = "app_process_origin_info",
-      joinColumns = @JoinColumn(name = "app_process_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "appProcess", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_ORIGIN)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> originInfos = new ArrayList<>();
 }

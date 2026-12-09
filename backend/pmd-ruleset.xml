@@ -13,5 +13,6 @@
         <exclude name="AvoidLiteralsInIfCondition" />
         <exclude name="CognitiveComplexity" />
         <exclude name="AvoidDuplicateLiterals" />
+        <exclude name="DataClass" />
     </rule>
 </ruleset>

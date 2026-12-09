@@ -1,17 +1,17 @@
 name: 🐞 Bug report
 description: Report a bug to help the project improve.
-title: "[Bug] "
-labels: ["Type: Bug"]
+title: '[Bug] '
+labels: ['Type: Bug']
 body:
   - type: markdown
     attributes:
       value: |
         Thanks for taking the time to fill out this bug report!
         To expedite issue processing, please search open and closed issues before submitting a new one.
-        Please read our [Code of Conduct](../blob/main/.github/CODE_OF_CONDUCT.md).
+        Please read our [Code of Conduct](../blob/main/CODE_OF_CONDUCT.md).
   - type: markdown
     attributes:
-      value: "## General"
+      value: '## General'
   - type: textarea
     id: description
     attributes:
@@ -40,7 +40,7 @@ body:
       required: true
   - type: markdown
     attributes:
-      value: "## Version and environment information"
+      value: '## Version and environment information'
   - type: input
     id: version
     attributes:
@@ -100,7 +100,7 @@ body:
       required: false
   - type: markdown
     attributes:
-      value: "## Extras"
+      value: '## Extras'
   - type: textarea
     id: logs
     attributes:
@@ -125,7 +125,7 @@ body:
       required: false
   - type: markdown
     attributes:
-      value: "## Confirmations"
+      value: '## Confirmations'
   - type: checkboxes
     id: check-duplicate
     attributes:
@@ -138,7 +138,7 @@ body:
     id: conduct
     attributes:
       label: Code of Conduct
-      description: By submitting this issue, you agree to follow our [Code of Conduct](../blob/main/.github/CODE_OF_CONDUCT.md).
+      description: By submitting this issue, you agree to follow our [Code of Conduct](../blob/main/CODE_OF_CONDUCT.md).
       options:
         - label: I agree to follow this project's Code of Conduct
           required: true

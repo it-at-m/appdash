@@ -4,6 +4,7 @@ import de.muenchen.oss.appdash.backend.application.db.model.App;
 import de.muenchen.oss.appdash.backend.application.db.model.AppProcess;
 import de.muenchen.oss.appdash.backend.application.db.model.Scan;
 import de.muenchen.oss.appdash.backend.openapi.model.Status;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -33,14 +34,19 @@ public class MailService {
   public void sendReportEmail(final List<AppReport> appReports, final List<String> recipients) {
     if (recipients == null || recipients.isEmpty()) return;
 
-    final Map<String, List<AppReport>> categorized =
-        appReports.stream().collect(Collectors.groupingBy(this::categorizeReport));
+    final Map<Status, List<AppReport>> categorized =
+        appReports.stream()
+            .collect(
+                Collectors.groupingBy(
+                    this::categorizeReport,
+                    () -> new EnumMap<>(Status.class),
+                    Collectors.toList()));
 
     final String body =
         templateService.generateBodyForReportEmail(
-            categorized.getOrDefault(Status.PRODUCTIVE.getValue(), List.of()),
-            categorized.getOrDefault(Status.IN_PROGRESS.getValue(), List.of()),
-            categorized.getOrDefault(Status.PLANNED.getValue(), List.of()));
+            categorized.getOrDefault(Status.PRODUCTIVE, List.of()),
+            categorized.getOrDefault(Status.IN_PROGRESS, List.of()),
+            categorized.getOrDefault(Status.PLANNED, List.of()));
     final String subject = "Weekly Application Scan Report";
 
     for (final String recipient : recipients) {
@@ -94,23 +100,23 @@ public class MailService {
     }
   }
 
-  public String categorizeReport(final AppReport report) {
+  public Status categorizeReport(final AppReport report) {
     if (report == null || report.getApp() == null) {
-      return Status.PRODUCTIVE.getValue();
+      return Status.PRODUCTIVE;
     }
 
     final List<AppProcessReport> reports = report.getAppProcessReports();
     if (reports == null) {
-      return Status.PLANNED.getValue();
+      return Status.PLANNED;
     }
 
     for (final AppProcessReport reportItem : reports) {
       if (isReviewing(reportItem)) {
-        return Status.IN_PROGRESS.getValue();
+        return Status.IN_PROGRESS;
       }
     }
 
-    return Status.PLANNED.getValue();
+    return Status.PLANNED;
   }
 
   private boolean isReviewing(final AppProcessReport reportItem) {

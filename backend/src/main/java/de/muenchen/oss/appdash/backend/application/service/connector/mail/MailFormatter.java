@@ -1,12 +1,21 @@
 package de.muenchen.oss.appdash.backend.application.service.connector.mail;
 
 import de.muenchen.oss.appdash.backend.application.db.model.App;
-import de.muenchen.oss.appdash.backend.application.service.util.DateTimeUtil;
+import de.muenchen.oss.appdash.backend.openapi.model.OS;
+import de.muenchen.oss.appdash.backend.openapi.model.Trend;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAccessor;
+import java.util.Date;
 import java.util.Locale;
 import org.springframework.stereotype.Component;
 
 @Component("mailFormatter")
 public class MailFormatter {
+  private static final DateTimeFormatter STANDARD_DATE =
+      DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.GERMANY);
+
   public String getScoreCssClass(final Integer score) {
     if (score == null) return "border-blue";
     if (score > 60) return "border-green-3";
@@ -18,21 +27,35 @@ public class MailFormatter {
     return "border-blue";
   }
 
-  public String getTrendIcon(final Integer trend) {
-    if (trend == null) return "🆕";
-    if (trend == 1) return "🟢 ⬆";
-    if (trend == 2) return "🔴 ⬇";
-    return "⚪ ➡";
+  public String getTrendIcon(final Trend trend) {
+    if (trend == null) {
+      return "🆕";
+    }
+    return switch (trend) {
+      case RISING -> "🟢 ⬆";
+      case FALLING -> "🔴 ⬇";
+      case STABLE -> "⚪ ➡";
+    };
   }
 
-  public String getOsClass(final String osName) {
-    return (osName != null && osName.toLowerCase(Locale.ROOT).contains("android"))
-        ? "os-android"
-        : "os-ios";
+  public String getOsClass(final OS os) {
+    return os == OS.ANDROID ? "os-android" : "os-ios";
   }
 
   public String formatDate(final Object dateObj) {
-    return DateTimeUtil.formatDate(dateObj);
+    if (dateObj == null) {
+      return "-";
+    }
+    if (dateObj instanceof Date date) {
+      return STANDARD_DATE.format(date.toInstant().atZone(ZoneId.systemDefault()));
+    }
+    if (dateObj instanceof Instant instant) {
+      return STANDARD_DATE.format(instant.atZone(ZoneId.systemDefault()));
+    }
+    if (dateObj instanceof TemporalAccessor temporalAccessor) {
+      return STANDARD_DATE.format(temporalAccessor);
+    }
+    return dateObj.toString();
   }
 
   public String getBundleOrAppstoreId(final App app) {

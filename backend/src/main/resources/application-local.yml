@@ -3,7 +3,9 @@ server:
 
 spring:
   config:
-    import: "optional:file:.env.local[.properties][encoding=utf-8]"
+    import:
+      - "optional:file:.env[.properties][encoding=utf-8]"
+      - "optional:file:.env.local[.properties][encoding=utf-8]"
   cloud:
     kubernetes:
       enabled: false

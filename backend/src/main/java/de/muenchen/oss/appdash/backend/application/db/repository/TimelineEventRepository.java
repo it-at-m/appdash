@@ -7,5 +7,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface TimelineEventRepository extends JpaRepository<TimelineEvent, Long> {
-  List<TimelineEvent> findByAppProcessIdOrderByTimestampStartAsc(Long appProcessId);
+  List<TimelineEvent> findByAppProcessIdOrderByTimestampStartDesc(Long appProcessId);
+
+  List<TimelineEvent> findByAppProcessIdAndTimestampEndIsNull(Long appProcessId);
 }

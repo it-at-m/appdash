@@ -1,7 +1,8 @@
 package de.muenchen.oss.appdash.backend.configuration.filter;
 
+import de.muenchen.oss.appdash.backend.Constants;
+import de.muenchen.oss.appdash.backend.common.security.CurrentUserProvider;
 import de.muenchen.oss.appdash.backend.configuration.security.SecurityProperties;
-import de.muenchen.oss.appdash.backend.security.AuthUtils;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,7 +18,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** This filter logs the username from requests using the {@link AuthUtils} bean. */
+/** This filter logs the username from requests using the {@link CurrentUserProvider} bean. */
 @Component
 @FilterRegistration(urlPatterns = "/*", order = 1)
 @Slf4j
@@ -31,7 +32,7 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
           HttpMethod.PATCH.name(),
           HttpMethod.DELETE.name());
 
-  private final AuthUtils authUtils;
+  private final CurrentUserProvider currentUserProvider;
   private final SecurityProperties securityProperties;
 
   /** Logging mode to use for incoming HTTP requests */
@@ -58,7 +59,7 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
     if (checkForLogging(request)) {
       log.info(
           "User {} executed {} on URI {} with http status {}",
-          authUtils.getUsername(),
+          currentUserProvider.resolveCurrentUsernameOrDefault(Constants.UNKNOWN_USER),
           request.getMethod(),
           request.getRequestURI(),
           response.getStatus());

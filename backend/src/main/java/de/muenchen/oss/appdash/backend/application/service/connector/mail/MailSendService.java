@@ -1,5 +1,6 @@
 package de.muenchen.oss.appdash.backend.application.service.connector.mail;
 
+import de.muenchen.oss.appdash.backend.Constants;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +21,9 @@ public class MailSendService {
   @Value("${spring.mail.username}")
   private String defaultSenderAddress;
 
+  @Value("${appcenter.mail.default-domain:" + Constants.MAIL_DOMAIN + "}")
+  private String defaultMailDomain;
+
   @Async
   public void sendEmailAsync(final Mail mail) {
     try {
@@ -35,7 +39,7 @@ public class MailSendService {
   }
 
   public void sendEmail(final Mail mail) throws MessagingException {
-    final String recipientAddress = mail.resolveRecipient();
+    final String recipientAddress = mail.resolveRecipient(defaultMailDomain);
     final MimeMessage mimeMessage = javaMailSender.createMimeMessage();
 
     final MimeMessageHelper helper =

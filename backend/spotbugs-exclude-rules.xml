@@ -16,4 +16,7 @@
     <Match>
         <Class name="~.*MapperImpl.*" />
     </Match>
+    <Match>
+        <Class name="~.*_$" />
+    </Match>
 </FindBugsFilter>

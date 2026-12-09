@@ -6,16 +6,16 @@ on:
     inputs:
       release-method:
         type: choice
-        description: "Release method. Allowed values: patch, minor or major"
+        description: 'Release method. Allowed values: patch, minor or major'
         required: true
         options:
           - patch
           - minor
           - major
       release-version:
-        description: "Version to use when preparing a release (e.g., 1.2.3)"
+        description: 'Version to use when preparing a release (e.g., 1.2.3)'
         required: false
-        default: ""
+        default: ''
       app-path:
         type: choice
         description: Service-Name
@@ -36,12 +36,12 @@ jobs:
       RELEASE_VERSION: ${{ steps.release-maven-artifact.outputs.release-version}}
     steps:
       - id: release-maven-artifact
-        uses: it-at-m/lhm_actions/action-templates/actions/action-maven-release@808f574bd8867b31524b254679fc34fb1fd78ea2 # v1.6.2
+        uses: it-at-m/lhm_actions/action-templates/actions/action-maven-release@4485daa4781dde13e7d9d5f4d8acbe33f993299c # v1.7.0
         with:
           app-path: ${{ inputs.app-path }}
           releaseVersion: ${{ inputs.release-version }}
           release-method: ${{ inputs.release-method }}
-          use-pr: "true"
+          use-pr: 'true'
           # the following variables are necessary to publish the packages to maven central
           # docs: https://it-at-m.github.io/lhm_actions/workflows.html#maven-central
           # skipDeployment: false
@@ -56,7 +56,7 @@ jobs:
     permissions:
       packages: write
     steps:
-      - uses: it-at-m/lhm_actions/action-templates/actions/action-build-image@808f574bd8867b31524b254679fc34fb1fd78ea2 # v1.6.2
+      - uses: it-at-m/lhm_actions/action-templates/actions/action-build-image@4485daa4781dde13e7d9d5f4d8acbe33f993299c # v1.7.0
         with:
           path: ${{ inputs.app-path }}
           artifact-name: ${{ needs.release-maven-artifact.outputs.ARTIFACT_NAME }}
@@ -64,7 +64,7 @@ jobs:
           image-tags: |
             type=semver,pattern={{version}},value=${{ needs.release-maven-artifact.outputs.RELEASE_VERSION}}
             type=raw,value=latest
-          platforms: "linux/amd64,linux/arm64"
+          platforms: 'linux/amd64,linux/arm64'
           registry-username: ${{ github.actor }}
           registry-password: ${{ secrets.GITHUB_TOKEN }}
 
@@ -74,7 +74,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: it-at-m/lhm_actions/action-templates/actions/action-create-github-release@808f574bd8867b31524b254679fc34fb1fd78ea2 # v1.6.2
+      - uses: it-at-m/lhm_actions/action-templates/actions/action-create-github-release@4485daa4781dde13e7d9d5f4d8acbe33f993299c # v1.7.0
         with:
           artifact-name: ${{ needs.release-maven-artifact.outputs.ARTIFACT_NAME }}
           artifact-path: ${{ inputs.app-path }}/target/*.jar

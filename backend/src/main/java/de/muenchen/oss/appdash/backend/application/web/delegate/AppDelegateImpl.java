@@ -1,14 +1,18 @@
 package de.muenchen.oss.appdash.backend.application.web.delegate;
 
+import de.muenchen.oss.appdash.backend.application.db.model.App_;
 import de.muenchen.oss.appdash.backend.application.service.AppService;
+import de.muenchen.oss.appdash.backend.application.service.util.PageableUtil;
 import de.muenchen.oss.appdash.backend.openapi.api.AppsApiDelegate;
 import de.muenchen.oss.appdash.backend.openapi.model.AppDetailDTO;
-import de.muenchen.oss.appdash.backend.openapi.model.AppRevisionDTO;
-import de.muenchen.oss.appdash.backend.openapi.model.AppSummaryDTO;
+import de.muenchen.oss.appdash.backend.openapi.model.AppSearchRequestDTO;
+import de.muenchen.oss.appdash.backend.openapi.model.PageAppSummaryDTO;
+import de.muenchen.oss.appdash.backend.openapi.model.PageRevisionEventDTO;
 import de.muenchen.oss.appdash.backend.security.Authorities;
-import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,19 +22,20 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @PreAuthorize(Authorities.USER)
 public class AppDelegateImpl implements AppsApiDelegate {
+  private static final Set<String> ALLOWED_APP_SORT_FIELDS =
+      Set.of(App_.NAME, App_.TIMESTAMP_CREATED, App_.TIMESTAMP_UPDATED, App_.ID);
+
   private final AppService appService;
 
   @Override
-  public ResponseEntity<List<AppSummaryDTO>> getAllApps(final Integer page, final Integer size) {
-    final int pageIndex = page != null ? page : 0;
-    final int pageSize = size != null ? size : 20;
-
-    final Page<AppSummaryDTO> dtoPage = appService.getAllApps(pageIndex, pageSize);
-
-    return ResponseEntity.ok()
-        .header("X-Total-Count", String.valueOf(dtoPage.getTotalElements()))
-        .header("X-Total-Pages", String.valueOf(dtoPage.getTotalPages()))
-        .body(dtoPage.getContent());
+  public ResponseEntity<PageAppSummaryDTO> searchApps(
+      final AppSearchRequestDTO appSearchRequestDTO,
+      final Integer page,
+      final Integer size,
+      final String sort) {
+    final Pageable pageable =
+        PageableUtil.toPageable(page, size, sort, App_.NAME, ALLOWED_APP_SORT_FIELDS);
+    return ResponseEntity.ok(appService.searchApps(appSearchRequestDTO, pageable));
   }
 
   @Override
@@ -59,8 +64,10 @@ public class AppDelegateImpl implements AppsApiDelegate {
   }
 
   @Override
-  @PreAuthorize(Authorities.ADMIN)
-  public ResponseEntity<List<AppRevisionDTO>> getAppHistory(final Long id) {
-    return ResponseEntity.ok(appService.getAppHistory(id));
+  @PreAuthorize(Authorities.BETRIEB)
+  public ResponseEntity<PageRevisionEventDTO> getAppHistory(
+      final Long id, final Integer page, final Integer size) {
+    final Pageable pageable = PageableUtil.toPageable(page, size, App_.ID, Sort.Direction.DESC);
+    return ResponseEntity.ok(appService.getAppHistory(id, pageable));
   }
 }

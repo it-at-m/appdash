@@ -7,9 +7,11 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.io.Serial;
 import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -25,10 +27,7 @@ import org.hibernate.annotations.OnDeleteAction;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TimelineEvent extends BaseLongEntity {
-  private static final long serialVersionUID = 1L;
-
-  @Column(name = "type")
-  private Integer type;
+  @Serial private static final long serialVersionUID = 1L;
 
   @Column(name = "timestamp_start", nullable = false)
   private Instant timestampStart;
@@ -40,7 +39,7 @@ public class TimelineEvent extends BaseLongEntity {
   @Column(name = "status", columnDefinition = Constants.COLUMN_TYPE_TEXT)
   private Status status;
 
-  @ManyToOne
+  @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "app_process_id", nullable = false)
   @OnDelete(action = OnDeleteAction.CASCADE)
   private AppProcess appProcess;

@@ -2,6 +2,8 @@ package de.muenchen.oss.appdash.backend.configuration.security;
 
 import de.muenchen.oss.appdash.backend.application.service.connector.s3.AppInsightS3Properties;
 import de.muenchen.oss.appdash.backend.application.service.connector.s3.TogenS3Properties;
+import de.muenchen.oss.appdash.backend.common.security.CurrentUserProvider;
+import de.muenchen.oss.appdash.backend.common.security.SpringSecurityCurrentUserProvider;
 import de.muenchen.oss.appdash.backend.configuration.filter.ApiKeyAuthenticationFilter;
 import java.util.HashMap;
 import java.util.List;
@@ -10,6 +12,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -46,6 +49,12 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 public class SecurityConfiguration {
   private final Optional<KeycloakPermissionsAuthoritiesConverter>
       keycloakPermissionsAuthoritiesConverter;
+
+  @Bean
+  @ConditionalOnMissingBean(CurrentUserProvider.class)
+  public CurrentUserProvider currentUserProvider(final SecurityProperties securityProperties) {
+    return new SpringSecurityCurrentUserProvider(securityProperties.getUsernameClaim());
+  }
 
   @Bean
   @Order(1)

@@ -18,34 +18,6 @@ security:
 
 paths:
   /api/v1/apps:
-    get:
-      tags:
-        - Apps
-      operationId: getAllApps
-      parameters:
-        - name: page
-          in: query
-          required: false
-          description: Page index (default is 0)
-          schema:
-            type: integer
-            default: 0
-        - name: size
-          in: query
-          required: false
-          description: Size of the page to be returned (default is 20)
-          schema:
-            type: integer
-            default: 20
-      responses:
-        "200":
-          description: Successful operation
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/AppSummaryDTO"
     post:
       tags:
         - Apps
@@ -55,20 +27,53 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AppDetailDTO"
+              $ref: '#/components/schemas/AppDetailDTO'
       responses:
-        "201":
+        '201':
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AppDetailDTO"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
+                $ref: '#/components/schemas/AppDetailDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/apps/search:
+    post:
+      tags:
+        - Apps
+      operationId: searchApps
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - $ref: '#/components/parameters/SortParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppSearchRequestDTO'
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageAppSummaryDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /api/v1/apps/{id}:
     get:
@@ -83,18 +88,22 @@ paths:
             type: integer
             format: int64
       responses:
-        "200":
+        '200':
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AppDetailDTO"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
+                $ref: '#/components/schemas/AppDetailDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
     put:
       tags:
@@ -112,20 +121,24 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AppDetailDTO"
+              $ref: '#/components/schemas/AppDetailDTO'
       responses:
-        "200":
+        '200':
           description: Successful operation
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AppDetailDTO"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
+                $ref: '#/components/schemas/AppDetailDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
     delete:
       tags:
@@ -139,14 +152,18 @@ paths:
             type: integer
             format: int64
       responses:
-        "204":
+        '204':
           description: Successful operation
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /api/v1/apps/{id}/history:
     get:
@@ -160,21 +177,25 @@ paths:
           schema:
             type: integer
             format: int64
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
       responses:
-        "200":
+        '200':
           description: Successful operation
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/AppRevisionDTO"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
+                $ref: '#/components/schemas/PageRevisionEventDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /api/v1/apps/{appId}/processes:
     post:
@@ -193,18 +214,24 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AppProcessDetailDTO"
+              $ref: '#/components/schemas/AppProcessDetailDTO'
       responses:
-        "201":
+        '201':
           description: Process created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AppProcessDetailDTO"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
+                $ref: '#/components/schemas/AppProcessDetailDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /api/v1/apps/{appId}/processes/{processId}:
     put:
@@ -229,18 +256,24 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AppProcessDetailDTO"
+              $ref: '#/components/schemas/AppProcessDetailDTO'
       responses:
-        "200":
+        '200':
           description: Process updated
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AppProcessDetailDTO"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
+                $ref: '#/components/schemas/AppProcessDetailDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
     delete:
       tags:
@@ -260,16 +293,59 @@ paths:
             type: integer
             format: int64
       responses:
-        "204":
+        '204':
           description: Process deleted
-        "404":
-          $ref: "#/components/responses/NotFound"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/apps/{appId}/processes/{processId}/timeline:
+    get:
+      tags:
+        - Processes
+      operationId: getAppProcessTimeline
+      parameters:
+        - name: appId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: processId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TimelineEventDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
 components:
   securitySchemes:
     bearerAuth:
       type: http
-      name: bearerAuth
       scheme: bearer
       bearerFormat: JWT
 
@@ -279,19 +355,76 @@ components:
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Authentication required or token invalid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Action not allowed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
     NotFound:
       description: Resource not found
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Resource state or uniqueness conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
     InternalServerError:
       description: Unexpected server error
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/ErrorResponse"
+            $ref: '#/components/schemas/ErrorResponse'
+    ServiceUnavailable:
+      description: Upstream dependency unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      required: false
+      description: Page index (0..N)
+      schema:
+        type: integer
+        default: 0
+        minimum: 0
+    SizeParam:
+      name: size
+      in: query
+      required: false
+      description: Number of records per page
+      schema:
+        type: integer
+        default: 20
+        minimum: 1
+        maximum: 100
+    SortParam:
+      name: sort
+      in: query
+      required: false
+      schema:
+        type: string
+        default: 'name,asc'
+        enum:
+          - 'name,asc'
+          - 'name,desc'
+          - 'timestampCreated,desc'
+          - 'timestampUpdated,desc'
 
   schemas:
     ErrorResponse:
@@ -324,10 +457,91 @@ components:
         - key
         - value
       properties:
+        id:
+          type: integer
+          format: int64
         key:
           type: string
         value:
           type: string
+        timestampCreated:
+          type: string
+          format: date-time
+          readOnly: true
+        timestampUpdated:
+          type: string
+          format: date-time
+          readOnly: true
+
+    AppSearchRequestDTO:
+      type: object
+      properties:
+        q:
+          type: string
+          description: Search for name, creator, bundleId and epicKey
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilterRuleDTO'
+
+    FilterRuleDTO:
+      type: object
+      required:
+        - conjunction
+        - field
+        - operator
+        - value
+      properties:
+        conjunction:
+          $ref: '#/components/schemas/FilterConjunction'
+        field:
+          $ref: '#/components/schemas/FilterField'
+        operator:
+          $ref: '#/components/schemas/FilterOperator'
+        value:
+          type: string
+
+    PageMetadata:
+      type: object
+      required:
+        - totalElements
+        - totalPages
+        - pageNumber
+        - pageSize
+      properties:
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        pageNumber:
+          type: integer
+        pageSize:
+          type: integer
+
+    PageAppSummaryDTO:
+      allOf:
+        - $ref: '#/components/schemas/PageMetadata'
+        - type: object
+          required:
+            - content
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/AppSummaryDTO'
+
+    PageRevisionEventDTO:
+      allOf:
+        - $ref: '#/components/schemas/PageMetadata'
+        - type: object
+          required:
+            - content
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/RevisionEventDTO'
 
     AppBaseDTO:
       type: object
@@ -351,32 +565,30 @@ components:
         img:
           type: string
           readOnly: true
-        eKey:
-          type: string
         priority:
-          $ref: "#/components/schemas/Priority"
+          $ref: '#/components/schemas/Priority'
         category:
-          $ref: "#/components/schemas/Category"
+          $ref: '#/components/schemas/Category'
         mbuc:
-          $ref: "#/components/schemas/Mbuc"
+          $ref: '#/components/schemas/Mbuc'
         visibility:
-          $ref: "#/components/schemas/Visibility"
+          $ref: '#/components/schemas/Visibility'
         isInternal:
           type: boolean
 
     AppSummaryDTO:
       allOf:
-        - $ref: "#/components/schemas/AppBaseDTO"
+        - $ref: '#/components/schemas/AppBaseDTO'
         - type: object
           properties:
             appProcesses:
               type: array
               items:
-                $ref: "#/components/schemas/AppProcessSummaryDTO"
+                $ref: '#/components/schemas/AppProcessSummaryDTO'
 
     AppDetailDTO:
       allOf:
-        - $ref: "#/components/schemas/AppBaseDTO"
+        - $ref: '#/components/schemas/AppBaseDTO'
         - type: object
           properties:
             creator:
@@ -399,25 +611,25 @@ components:
             customerInfos:
               type: array
               items:
-                $ref: "#/components/schemas/InfoMappingDTO"
+                $ref: '#/components/schemas/InfoMappingDTO'
             urlInfos:
               type: array
               items:
-                $ref: "#/components/schemas/InfoMappingDTO"
+                $ref: '#/components/schemas/InfoMappingDTO'
             imgInfos:
               type: array
               readOnly: true
               items:
-                $ref: "#/components/schemas/InfoMappingDTO"
+                $ref: '#/components/schemas/InfoMappingDTO'
             privacyInfos:
               type: array
               readOnly: true
               items:
-                $ref: "#/components/schemas/InfoMappingDTO"
+                $ref: '#/components/schemas/InfoMappingDTO'
             appProcesses:
               type: array
               items:
-                $ref: "#/components/schemas/AppProcessDetailDTO"
+                $ref: '#/components/schemas/AppProcessDetailDTO'
             cosuIds:
               type: array
               items:
@@ -449,17 +661,17 @@ components:
         isCritical:
           type: boolean
         os:
-          $ref: "#/components/schemas/OS"
+          $ref: '#/components/schemas/OS'
         status:
-          $ref: "#/components/schemas/Status"
+          $ref: '#/components/schemas/Status'
         clientInfos:
           type: array
           items:
-            $ref: "#/components/schemas/InfoMappingDTO"
+            $ref: '#/components/schemas/InfoMappingDTO'
 
     AppProcessDetailDTO:
       allOf:
-        - $ref: "#/components/schemas/AppProcessSummaryDTO"
+        - $ref: '#/components/schemas/AppProcessSummaryDTO'
         - type: object
           properties:
             description:
@@ -469,65 +681,176 @@ components:
               readOnly: true
             trend:
               readOnly: true
-              $ref: "#/components/schemas/Trend"
+              $ref: '#/components/schemas/Trend'
             numberOfUsers:
-              $ref: "#/components/schemas/NumberOfUsers"
+              $ref: '#/components/schemas/NumberOfUsers'
             confidentiality:
-              $ref: "#/components/schemas/ProtectionLevel"
+              $ref: '#/components/schemas/ProtectionLevel'
             integrity:
-              $ref: "#/components/schemas/ProtectionLevel"
+              $ref: '#/components/schemas/ProtectionLevel'
             availability:
-              $ref: "#/components/schemas/ProtectionLevel"
+              $ref: '#/components/schemas/ProtectionLevel'
             customerInfos:
               type: array
               items:
-                $ref: "#/components/schemas/InfoMappingDTO"
+                $ref: '#/components/schemas/InfoMappingDTO'
             urlInfos:
               type: array
               items:
-                $ref: "#/components/schemas/InfoMappingDTO"
+                $ref: '#/components/schemas/InfoMappingDTO'
             rsmKeyInfos:
               type: array
               items:
-                $ref: "#/components/schemas/InfoMappingDTO"
+                $ref: '#/components/schemas/InfoMappingDTO'
             commentInfos:
               type: array
               items:
-                $ref: "#/components/schemas/InfoMappingDTO"
+                $ref: '#/components/schemas/InfoMappingDTO'
             licenseInfos:
               type: array
               items:
-                $ref: "#/components/schemas/InfoMappingDTO"
+                $ref: '#/components/schemas/InfoMappingDTO'
             cloudInfos:
               type: array
               items:
-                $ref: "#/components/schemas/InfoMappingDTO"
-            clientInfos:
+                $ref: '#/components/schemas/InfoMappingDTO'
+            aiInfos:
               type: array
               items:
-                $ref: "#/components/schemas/InfoMappingDTO"
+                $ref: '#/components/schemas/InfoMappingDTO'
             originInfos:
               type: array
               items:
-                $ref: "#/components/schemas/InfoMappingDTO"
+                $ref: '#/components/schemas/InfoMappingDTO'
 
-    AppRevisionDTO:
+    RevisionEventDTO:
       type: object
+      required:
+        - revisionId
+        - revisionTimestamp
+        - revisionType
+        - username
+        - changes
       properties:
         revisionId:
           type: integer
+          format: int64
         revisionTimestamp:
           type: string
           format: date-time
         revisionType:
-          type: string
-          enum: [INSERT, UPDATE, DELETE]
+          $ref: '#/components/schemas/RevisionType'
         username:
           type: string
-        entity:
-          $ref: "#/components/schemas/AppDetailDTO"
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChangeDTO'
+
+    ChangeDTO:
+      type: object
+      required:
+        - targetType
+        - action
+      properties:
+        targetType:
+          $ref: '#/components/schemas/TargetType'
+        targetId:
+          type: integer
+          format: int64
+        targetLabel:
+          type: string
+        action:
+          $ref: '#/components/schemas/ChangeAction'
+        field:
+          type: string
+          description: Property name of the changed field on AppDetailDTO or AppProcessDetailDTO
+        oldValue:
+          type: string
+        newValue:
+          type: string
+
+    TimelineEventDTO:
+      type: object
+      required:
+        - id
+        - timestampStart
+        - status
+      properties:
+        id:
+          type: integer
+          format: int64
+        timestampStart:
+          type: string
+          format: date-time
+        timestampEnd:
+          type: ['string', 'null']
+          format: date-time
+        status:
+          $ref: '#/components/schemas/Status'
 
     #Enums
+    FilterConjunction:
+      type: string
+      enum:
+        - AND
+        - OR
+    FilterOperator:
+      type: string
+      enum:
+        - EQUALS
+        - NOT_EQUALS
+    RevisionType:
+      type: string
+      enum:
+        - INSERT
+        - UPDATE
+        - DELETE
+    TargetType:
+      type: string
+      enum:
+        - APP
+        - PROCESS
+    ChangeAction:
+      type: string
+      enum:
+        - CREATED
+        - UPDATED
+        - DELETED
+    InfoType:
+      type: string
+      enum:
+        - CUSTOMER
+        - URL
+        - IMG
+        - PRIVACY
+        - RSM_KEY
+        - COMMENT
+        - LICENSE
+        - CLOUD
+        - AI
+        - CLIENT
+        - ORIGIN
+    FilterField:
+      type: string
+      enum:
+        - IS_INTERNAL
+        - CATEGORY
+        - MBUC
+        - VISIBILITY
+        - PRIORITY
+        - HAS_PILOT_PROCESS
+        - HAS_CRITICAL_PROCESS
+        - PROCESS_OS
+        - PROCESS_STATUS
+        - PROCESS_PROTECTION_LEVEL
+        - HAS_PROCESS_CUSTOMER_INFO
+        - HAS_PROCESS_URL_INFO
+        - HAS_PROCESS_LICENSE_INFO
+        - HAS_PROCESS_CLOUD_INFO
+        - HAS_PROCESS_AI_INFO
+        - HAS_PROCESS_CLIENT_INFO
+        - HAS_PROCESS_ORIGIN_INFO
     Priority:
       type: string
       enum:
@@ -556,7 +879,7 @@ components:
       type: string
       enum:
         - PUBLIC
-        - SERVICE
+        - BETRIEB
         - PRIVATE
     OS:
       type: string
@@ -634,3 +957,10 @@ components:
         - PLAN
         - RKU
         - STADTWEIT
+    UpdateType:
+      type: string
+      enum:
+        - INITIAL
+        - MAJOR
+        - MINOR
+        - PATCH

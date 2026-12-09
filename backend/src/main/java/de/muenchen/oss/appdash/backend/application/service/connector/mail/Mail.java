@@ -14,6 +14,12 @@ public record Mail(String recipient, String subject, String body) {
   }
 
   public String resolveRecipient() {
-    return recipient.contains("@") ? recipient : recipient + Constants.MAIL_DOMAIN;
+    return resolveRecipient(Constants.MAIL_DOMAIN);
+  }
+
+  public String resolveRecipient(final String defaultDomain) {
+    final String domain =
+        (defaultDomain == null || defaultDomain.isBlank()) ? Constants.MAIL_DOMAIN : defaultDomain;
+    return recipient.contains("@") ? recipient : recipient + domain;
   }
 }

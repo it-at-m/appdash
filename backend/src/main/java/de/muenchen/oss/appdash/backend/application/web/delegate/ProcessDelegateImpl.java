@@ -3,7 +3,9 @@ package de.muenchen.oss.appdash.backend.application.web.delegate;
 import de.muenchen.oss.appdash.backend.application.service.ProcessService;
 import de.muenchen.oss.appdash.backend.openapi.api.ProcessesApiDelegate;
 import de.muenchen.oss.appdash.backend.openapi.model.AppProcessDetailDTO;
+import de.muenchen.oss.appdash.backend.openapi.model.TimelineEventDTO;
 import de.muenchen.oss.appdash.backend.security.Authorities;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,5 +38,12 @@ public class ProcessDelegateImpl implements ProcessesApiDelegate {
   public ResponseEntity<Void> deleteAppProcess(final Long appId, final Long processId) {
     processService.deleteProcess(appId, processId);
     return ResponseEntity.noContent().build();
+  }
+
+  @Override
+  @PreAuthorize(Authorities.BETRIEB)
+  public ResponseEntity<List<TimelineEventDTO>> getAppProcessTimeline(
+      final Long appId, final Long processId) {
+    return ResponseEntity.ok(processService.getProcessTimeline(appId, processId));
   }
 }

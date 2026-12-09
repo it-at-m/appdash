@@ -6,18 +6,16 @@ import de.muenchen.oss.appdash.backend.openapi.model.NumberOfUsers;
 import de.muenchen.oss.appdash.backend.openapi.model.OS;
 import de.muenchen.oss.appdash.backend.openapi.model.Priority;
 import de.muenchen.oss.appdash.backend.openapi.model.Status;
-import jakarta.persistence.CollectionTable;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
-import jakarta.persistence.OrderColumn;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
-import java.time.Instant;
+import java.io.Serial;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -26,10 +24,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.envers.Audited;
-import org.hibernate.envers.NotAudited;
+import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.SQLRestriction;
 
 @Entity
 @Table(name = "cosu")
@@ -37,19 +33,8 @@ import org.hibernate.envers.NotAudited;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Audited
 public class Cosu extends BaseLongEntity {
-  private static final long serialVersionUID = 1L;
-
-  @CreationTimestamp
-  @Column(name = "timestamp_created")
-  @NotAudited
-  private Instant timestampCreated;
-
-  @UpdateTimestamp
-  @Column(name = "timestamp_updated")
-  @NotAudited
-  private Instant timestampUpdated;
+  @Serial private static final long serialVersionUID = 1L;
 
   @Column(name = "name", columnDefinition = Constants.COLUMN_TYPE_TEXT)
   private String name;
@@ -62,9 +47,6 @@ public class Cosu extends BaseLongEntity {
 
   @Column(name = "mdm", columnDefinition = Constants.COLUMN_TYPE_TEXT)
   private String mdm;
-
-  @Column(name = "e_key", columnDefinition = Constants.COLUMN_TYPE_TEXT)
-  private String eKey;
 
   @Column(name = "epic_key", columnDefinition = Constants.COLUMN_TYPE_TEXT)
   private String epicKey;
@@ -85,30 +67,30 @@ public class Cosu extends BaseLongEntity {
   @Column(name = "status", columnDefinition = Constants.COLUMN_TYPE_TEXT)
   private Status status;
 
-  @ElementCollection
-  @CollectionTable(name = "cosu_comment_info", joinColumns = @JoinColumn(name = "cosu_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "cosu", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_COMMENT)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> commentInfos = new ArrayList<>();
 
-  @ElementCollection
-  @CollectionTable(name = "cosu_url_info", joinColumns = @JoinColumn(name = "cosu_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "cosu", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_URL)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> urlInfos = new ArrayList<>();
 
-  @ElementCollection
-  @CollectionTable(name = "cosu_client_info", joinColumns = @JoinColumn(name = "cosu_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "cosu", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_CLIENT)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> clientInfos = new ArrayList<>();
 
-  @ElementCollection
-  @CollectionTable(name = "cosu_origin_info", joinColumns = @JoinColumn(name = "cosu_id"))
-  @OrderColumn(name = "sort_order")
+  @OneToMany(mappedBy = "cosu", cascade = CascadeType.ALL, orphanRemoval = true)
+  @SQLRestriction(Constants.SQL_TYPE_ORIGIN)
+  @BatchSize(size = 50)
+  @OrderBy(Constants.ORDER_BY_SORT_ORDER)
   private List<InfoMapping> originInfos = new ArrayList<>();
 
-  @ManyToMany
-  @JoinTable(
-      name = "cosu_assignment",
-      joinColumns = @JoinColumn(name = "cosu_id"),
-      inverseJoinColumns = @JoinColumn(name = "app_id"))
+  @ManyToMany(mappedBy = "cosus")
   private Set<App> apps = new HashSet<>();
 }
