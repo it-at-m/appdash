@@ -1,7 +1,7 @@
 package de.muenchen.oss.appdash.backend.application.service.connector.s3;
 
-import de.muenchen.oss.appdash.backend.application.exception.EntityNotFoundException;
-import de.muenchen.oss.appdash.backend.application.exception.ExternalServiceException;
+import de.muenchen.oss.appdash.backend.common.exception.EntityNotFoundException;
+import de.muenchen.oss.appdash.backend.common.exception.ExternalServiceException;
 import de.muenchen.oss.refarch.integration.s3.application.port.out.S3OutPort;
 import de.muenchen.oss.refarch.integration.s3.domain.exception.S3Exception;
 import de.muenchen.oss.refarch.integration.s3.domain.model.FileMetadata;

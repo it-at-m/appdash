@@ -16,6 +16,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 import org.mapstruct.MappingTarget;
+import org.mapstruct.Named;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 import org.mapstruct.ReportingPolicy;
 
@@ -25,7 +26,6 @@ import org.mapstruct.ReportingPolicy;
     nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
     unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface InfoMappingMapper {
-
   @IgnoreBaseEntityFields
   @Mapping(target = "sortOrder", ignore = true)
   @Mapping(target = "type", ignore = true)
@@ -88,6 +88,19 @@ public interface InfoMappingMapper {
 
   default List<InfoMapping> updateInfoMappings(
       final List<InfoMappingDTO> dtos, @MappingTarget final List<InfoMapping> target) {
+    return mergeInfoMappings(dtos, target, false);
+  }
+
+  @Named("updateCommentMappings")
+  default List<InfoMapping> updateCommentMappings(
+      final List<InfoMappingDTO> dtos, @MappingTarget final List<InfoMapping> target) {
+    return mergeInfoMappings(dtos, target, true);
+  }
+
+  private List<InfoMapping> mergeInfoMappings(
+      final List<InfoMappingDTO> dtos,
+      final List<InfoMapping> target,
+      final boolean preserveExistingSortOrder) {
     final List<InfoMapping> managed = target != null ? target : new ArrayList<>();
     if (dtos == null) {
       return managed;
@@ -96,13 +109,19 @@ public interface InfoMappingMapper {
     final Map<Long, InfoMapping> existingById = indexById(managed);
     final Set<Long> retainedIds = new HashSet<>();
     final List<InfoMapping> toAdd = new ArrayList<>();
+    int maxSortOrder = managed.stream().mapToInt(InfoMapping::getSortOrder).max().orElse(-1);
 
     for (int i = 0; i < dtos.size(); i++) {
       final InfoMappingDTO dto = dtos.get(i);
       final Long dtoId = dto.getId();
       if (dtoId == null) {
         final InfoMapping created = toEntity(dto);
-        created.setSortOrder(i);
+        if (preserveExistingSortOrder) {
+          maxSortOrder += 1;
+          created.setSortOrder(maxSortOrder);
+        } else {
+          created.setSortOrder(i);
+        }
         toAdd.add(created);
       } else {
         final InfoMapping existing = existingById.get(dtoId);
@@ -111,7 +130,9 @@ public interface InfoMappingMapper {
               "InfoMapping id " + dtoId + " does not belong to this entity");
         }
         updateEntity(dto, existing);
-        existing.setSortOrder(i);
+        if (!preserveExistingSortOrder) {
+          existing.setSortOrder(i);
+        }
         retainedIds.add(dtoId);
       }
     }

@@ -33,7 +33,6 @@ import org.springframework.data.domain.Page;
     nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
     unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface AppMapper {
-
   AppSummaryDTO toSummaryDto(App entity);
 
   default PageAppSummaryDTO toPageSummaryDto(final Page<App> page) {

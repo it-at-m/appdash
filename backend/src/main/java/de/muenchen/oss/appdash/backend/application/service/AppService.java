@@ -3,12 +3,11 @@ package de.muenchen.oss.appdash.backend.application.service;
 import de.muenchen.oss.appdash.backend.application.db.model.App;
 import de.muenchen.oss.appdash.backend.application.db.model.App_;
 import de.muenchen.oss.appdash.backend.application.db.repository.AppRepository;
-import de.muenchen.oss.appdash.backend.application.exception.EntityNotFoundException;
-import de.muenchen.oss.appdash.backend.application.exception.ForbiddenException;
 import de.muenchen.oss.appdash.backend.application.service.filter.AppFilterSpecifications;
 import de.muenchen.oss.appdash.backend.application.service.revision.RevisionPublisher;
 import de.muenchen.oss.appdash.backend.application.web.mapper.AppMapper;
 import de.muenchen.oss.appdash.backend.application.web.mapper.RevisionEventMapper;
+import de.muenchen.oss.appdash.backend.common.exception.EntityNotFoundException;
 import de.muenchen.oss.appdash.backend.common.revision.RevisionHistoryService;
 import de.muenchen.oss.appdash.backend.openapi.model.AppDetailDTO;
 import de.muenchen.oss.appdash.backend.openapi.model.AppSearchRequestDTO;
@@ -45,7 +44,7 @@ public class AppService {
     final String q = request != null ? request.getQ() : null;
     final List<FilterRuleDTO> rules = request != null ? request.getRules() : List.of();
     final boolean privileged = authUtils.isPrivileged();
-    assertFilterRulesAllowed(rules, privileged);
+    AppFilterSpecifications.assertRulesAllowed(rules, privileged);
 
     final Set<Visibility> allowedVisibilities = authUtils.getAllowedVisibilities();
     log.debug(
@@ -64,19 +63,6 @@ public class AppService {
       result.getContent().forEach(AppService::redactPrivilegedSummaryFields);
     }
     return result;
-  }
-
-  private static void assertFilterRulesAllowed(
-      final List<FilterRuleDTO> rules, final boolean privileged) {
-    if (privileged || rules == null) {
-      return;
-    }
-    for (final FilterRuleDTO rule : rules) {
-      if (rule != null && AppFilterSpecifications.isPrivilegedField(rule.getField())) {
-        throw new ForbiddenException(
-            "Filter field " + rule.getField() + " requires privileged access");
-      }
-    }
   }
 
   private static void redactPrivilegedSummaryFields(final AppSummaryDTO dto) {

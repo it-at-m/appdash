@@ -18,10 +18,10 @@ CREATE TABLE app (
     visibility TEXT
 );
 
-CREATE INDEX idx_app_priority ON app(priority);
-CREATE INDEX idx_app_category ON app(category);
-CREATE INDEX idx_app_mbuc ON app(mbuc);
-CREATE INDEX idx_app_visibility ON app(visibility);
+CREATE INDEX idx_app_visibility_name ON app(visibility, name);
+CREATE INDEX idx_app_name ON app(name);
+CREATE INDEX idx_app_timestamp_created_desc ON app(timestamp_created DESC);
+CREATE INDEX idx_app_timestamp_updated_desc ON app(timestamp_updated DESC);
 
 CREATE TABLE app_process (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -45,14 +45,9 @@ CREATE TABLE app_process (
     app_id BIGINT REFERENCES app(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_app_process_app ON app_process(app_id);
-CREATE INDEX idx_app_process_os ON app_process(os);
-CREATE INDEX idx_app_process_trend ON app_process(trend);
-CREATE INDEX idx_app_process_num_users ON app_process(number_of_users);
-CREATE INDEX idx_app_process_status ON app_process(status);
-CREATE INDEX idx_app_process_confidentiality ON app_process(confidentiality);
-CREATE INDEX idx_app_process_integrity ON app_process(integrity);
-CREATE INDEX idx_app_process_availability ON app_process(availability);
+CREATE INDEX idx_app_process_app_filter_cover
+    ON app_process(app_id)
+    INCLUDE (os, status, is_pilot, is_critical, confidentiality, integrity, availability);
 
 CREATE TABLE scan (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -68,9 +63,7 @@ CREATE TABLE scan (
     app_process_id BIGINT REFERENCES app_process(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_scan_app_process ON scan(app_process_id);
-CREATE INDEX idx_scan_file_type ON scan(file_type);
-CREATE INDEX idx_scan_provider ON scan(provider);
+CREATE INDEX idx_scan_process_created ON scan(app_process_id, timestamp_created DESC);
 
 CREATE TABLE app_group (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -85,6 +78,8 @@ CREATE TABLE app_group (
     setting_mail_scan_success BOOLEAN NOT NULL DEFAULT FALSE,
     setting_mail_app_removed BOOLEAN NOT NULL DEFAULT FALSE
 );
+
+CREATE INDEX idx_app_group_mail ON app_group(mail);
 
 CREATE TABLE app_group_assignment (
     app_group_id BIGINT NOT NULL REFERENCES app_group(id) ON DELETE CASCADE,
@@ -109,10 +104,7 @@ CREATE TABLE cosu (
     status TEXT
 );
 
-CREATE INDEX idx_cosu_num_users ON cosu(number_of_users);
-CREATE INDEX idx_cosu_priority ON cosu(priority);
-CREATE INDEX idx_cosu_os ON cosu(os);
-CREATE INDEX idx_cosu_status ON cosu(status);
+CREATE INDEX idx_cosu_name ON cosu(name);
 
 CREATE TABLE cosu_assignment (
     cosu_id BIGINT NOT NULL REFERENCES cosu(id) ON DELETE CASCADE,
@@ -138,10 +130,9 @@ CREATE TABLE info_mapping (
     )
 );
 
-CREATE INDEX idx_info_mapping_type ON info_mapping(info_type);
-CREATE INDEX idx_info_mapping_app_type ON info_mapping(app_id, info_type) WHERE app_id IS NOT NULL;
-CREATE INDEX idx_info_mapping_process_type ON info_mapping(app_process_id, info_type) WHERE app_process_id IS NOT NULL;
-CREATE INDEX idx_info_mapping_cosu_type ON info_mapping(cosu_id, info_type) WHERE cosu_id IS NOT NULL;
+CREATE INDEX idx_info_mapping_app_type_order ON info_mapping(app_id, info_type, sort_order) WHERE app_id IS NOT NULL;
+CREATE INDEX idx_info_mapping_process_type_order ON info_mapping(app_process_id, info_type, sort_order) WHERE app_process_id IS NOT NULL;
+CREATE INDEX idx_info_mapping_cosu_type_order ON info_mapping(cosu_id, info_type, sort_order) WHERE cosu_id IS NOT NULL;
 
 CREATE TABLE timeline_event (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -153,8 +144,8 @@ CREATE TABLE timeline_event (
     app_process_id BIGINT NOT NULL REFERENCES app_process(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_timeline_event_app_process ON timeline_event(app_process_id);
-CREATE INDEX idx_timeline_event_status ON timeline_event(status);
+CREATE INDEX idx_timeline_event_process_start ON timeline_event(app_process_id, timestamp_start DESC);
+CREATE INDEX idx_timeline_event_process_open ON timeline_event(app_process_id) WHERE timestamp_end IS NULL;
 
 CREATE TABLE ai_scan_report (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

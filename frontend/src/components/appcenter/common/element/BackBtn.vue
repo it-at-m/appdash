@@ -3,7 +3,6 @@
     icon
     variant="plain"
     density="comfortable"
-    :to="to"
     :active="false"
     :title="t('common.actions.back')"
     :aria-label="t('common.actions.back')"
@@ -23,27 +22,24 @@ import { mdiChevronLeft } from "@mdi/js";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
-interface Props {
+import { ROUTES } from "@/constants";
+
+const { to = undefined, iconSize = "large" } = defineProps<{
   to?: RouteLocationRaw;
   iconSize?: string | number;
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  to: undefined,
-  iconSize: "large",
-});
-
-const emit = defineEmits<{
-  click: [event: MouseEvent];
 }>();
+
+const emit = defineEmits<{ click: [event: MouseEvent] }>();
 
 const { t } = useI18n();
 const router = useRouter();
 
 function onClick(event: MouseEvent) {
   emit("click", event);
-  if (!props.to) {
+  if (window.history.state?.back) {
     router.back();
+  } else {
+    void router.push(to ?? ROUTES.APPS);
   }
 }
 </script>

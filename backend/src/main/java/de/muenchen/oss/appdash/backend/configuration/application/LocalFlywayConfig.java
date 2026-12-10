@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Profile;
 @Configuration
 @Profile("local")
 public class LocalFlywayConfig {
-
   @Bean
   public FlywayMigrationStrategy cleanMigrateStrategy() {
     return flyway -> {

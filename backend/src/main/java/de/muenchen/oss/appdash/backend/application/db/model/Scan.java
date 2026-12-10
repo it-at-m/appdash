@@ -9,6 +9,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -21,7 +22,13 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
-@Table(name = "scan")
+@Table(
+    name = "scan",
+    indexes = {
+      @Index(
+          name = "idx_scan_process_created",
+          columnList = "app_process_id, timestamp_created DESC")
+    })
 @Getter
 @Setter
 @NoArgsConstructor

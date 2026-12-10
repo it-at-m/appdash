@@ -4,6 +4,7 @@ import de.muenchen.oss.appdash.backend.Constants;
 import de.muenchen.oss.appdash.backend.common.BaseLongEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Index;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import java.io.Serial;
@@ -15,7 +16,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "app_group")
+@Table(
+    name = "app_group",
+    indexes = {@Index(name = "idx_app_group_mail", columnList = "mail")})
 @Getter
 @Setter
 @NoArgsConstructor

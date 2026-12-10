@@ -5,12 +5,12 @@
   >
     <div class="d-flex flex-column fill-height overflow-hidden">
       <widget-tab-switcher
-        v-model="active"
+        v-model="activeTab"
         :tabs="tabs"
       />
 
       <widget-empty-state
-        :icon="currentTab.emptyIcon"
+        :icon="currentTab.icon"
         :text="currentTab.emptyText"
       />
     </div>
@@ -19,40 +19,48 @@
 
 <script setup lang="ts">
 import type { AppDetailDTO } from "@/api/generated/appdash-backend/models/AppDetailDTO";
-import type { TabList } from "@/components/appcenter/common/widget/WidgetTabSwitcher.vue";
+import type { TabOption } from "@/components/appcenter/common/widget/WidgetTabSwitcher.vue";
 
 import { mdiAndroid, mdiApple, mdiShieldSearch } from "@mdi/js";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
+import { OS } from "@/api/generated/appdash-backend/models/OS";
 import BaseWidgetCard from "@/components/appcenter/common/widget/BaseWidgetCard.vue";
 import WidgetEmptyState from "@/components/appcenter/common/widget/WidgetEmptyState.vue";
 import WidgetTabSwitcher from "@/components/appcenter/common/widget/WidgetTabSwitcher.vue";
+import { useEnum } from "@/composables/useEnum";
+import { EnumName } from "@/constants";
+
+interface ScanTabOption extends TabOption<OS> {
+  emptyText: string;
+}
 
 defineProps<{
   app: AppDetailDTO;
 }>();
 
 const { t } = useI18n();
+const { getTitle } = useEnum();
 
-const tabs = computed<TabList>(() => [
+const tabs = computed<[ScanTabOption, ScanTabOption]>(() => [
   {
-    label: t("enums.os.ANDROID"),
+    value: OS.ANDROID,
+    label: getTitle(EnumName.OS, OS.ANDROID),
     icon: mdiAndroid,
-    emptyIcon: mdiAndroid,
     emptyText: t("views.detail.appTab.scans.empty"),
   },
   {
-    label: t("enums.os.IOS"),
+    value: OS.IOS,
+    label: getTitle(EnumName.OS, OS.IOS),
     icon: mdiApple,
-    emptyIcon: mdiApple,
     emptyText: t("views.detail.appTab.scans.empty"),
   },
 ]);
 
-const active = ref(tabs.value[0].label);
+const activeTab = ref<OS>(OS.ANDROID);
 
 const currentTab = computed(
-  () => tabs.value.find((tab) => tab.label === active.value) ?? tabs.value[0]
+  () => tabs.value.find((tab) => tab.value === activeTab.value) ?? tabs.value[0]
 );
 </script>

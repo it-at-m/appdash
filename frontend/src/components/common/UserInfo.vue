@@ -1,10 +1,5 @@
 <template>
-  <v-card
-    min-width="300"
-    elevation="6"
-    rounded="xl"
-    border
-  >
+  <v-card min-width="300">
     <div
       v-if="userInfoStore.userInfo"
       class="pa-4 pb-2"
@@ -21,7 +16,7 @@
             }}
           </div>
           <div class="text-caption text-medium-emphasis text-truncate">
-            {{ userInfoStore.userInfo.email || "-" }}
+            {{ userInfoStore.userInfo.email || EMPTY_PLACEHOLDER }}
           </div>
         </div>
       </div>
@@ -49,8 +44,8 @@
       />
 
       <v-list-item
-        v-if="URL.CHANGE_PICTURE"
-        :href="URL.CHANGE_PICTURE"
+        v-if="URL.CHANGE_PICTURE_URL"
+        :href="URL.CHANGE_PICTURE_URL"
         target="_blank"
         :append-icon="mdiOpenInNew"
         :title="t('common.changePicture')"
@@ -58,7 +53,7 @@
 
       <v-list-item
         :to="ROUTES.SETTINGS"
-        :title="t('views.settings.navText')"
+        :title="t('views.settings.title')"
       />
     </v-list>
   </v-card>
@@ -70,7 +65,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import Ad2ImageAvatar from "@/components/common/Ad2ImageAvatar.vue";
-import { ROUTES, URL } from "@/constants";
+import { EMPTY_PLACEHOLDER, ROUTES, URL } from "@/constants";
 import { useUserInfoStore } from "@/stores/userinfo";
 
 const { t } = useI18n();
@@ -78,6 +73,6 @@ const userInfoStore = useUserInfoStore();
 
 const jiraProfileUrl = computed(() => {
   const username = userInfoStore.userInfo?.preferred_username;
-  return URL.JIRA_PROFILE && username ? `${URL.JIRA_PROFILE}${username}` : "";
+  return URL.PROFILE_URL && username ? `${URL.PROFILE_URL}${username}` : "";
 });
 </script>

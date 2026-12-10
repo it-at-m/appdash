@@ -11,7 +11,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -152,7 +151,7 @@ public class NfcHelper {
               final List<String> nfcHeaderEntries =
                   Collections.list(originalRequest.getHeaders(nfdHeaderName)).stream()
                       .map(NfcHelper::nfcConverter)
-                      .collect(Collectors.toList());
+                      .toList();
               converted.put(nfcHeaderName, nfcHeaderEntries);
             });
     return converted;

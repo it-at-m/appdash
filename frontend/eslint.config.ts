@@ -31,6 +31,10 @@ export default defineConfigWithVueTs(
     },
     rules: {
       "no-console": ["error", { allow: ["debug"] }],
+      "@typescript-eslint/no-empty-object-type": [
+        "error",
+        { allowInterfaces: "with-single-extends" },
+      ],
       "vue/component-name-in-template-casing": [
         "error",
         "kebab-case",

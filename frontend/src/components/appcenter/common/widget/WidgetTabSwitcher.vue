@@ -3,27 +3,24 @@
     <v-btn-toggle
       v-model="model"
       mandatory
-      divided
       class="w-100"
     >
       <v-btn
         v-for="tab in tabs"
-        :key="tab.label"
-        :value="tab.label"
-        class="flex-grow-1 text-none mx-1"
+        :key="tab.value"
+        :value="tab.value"
+        :prepend-icon="tab.icon"
+        class="flex-1-1-0 mx-1"
       >
-        <v-icon
-          v-if="tab.icon"
-          :icon="tab.icon"
-          class="mr-2"
-        />
-        <span class="text-caption">{{ tab.label }}</span>
+        <span class="text-truncate">
+          {{ tab.label }}
+        </span>
         <v-chip
           v-if="tab.count !== undefined"
           variant="tonal"
           color="primary"
           rounded="lg"
-          class="ml-2 font-weight-bold"
+          class="ml-2 font-weight-bold flex-shrink-0"
         >
           {{ tab.count }}
         </v-chip>
@@ -32,24 +29,17 @@
   </div>
 </template>
 
-<script setup lang="ts">
-export interface TabItem<K extends string = string> {
+<script setup lang="ts" generic="T extends string = string">
+export interface TabOption<K extends string = string> {
+  value: K;
   label: string;
   icon?: string;
   count?: number;
-  emptyIcon?: string;
-  emptyText?: string;
-  keyLabel?: string;
-  valueLabel?: string;
-  propKey?: K;
-  inputType?: "textarea" | "url";
 }
 
-export type TabList<K extends string = string> = [TabItem<K>, ...TabItem<K>[]];
-
 defineProps<{
-  tabs: TabItem[];
+  tabs: readonly TabOption<T>[];
 }>();
 
-const model = defineModel<string>({ required: true });
+const model = defineModel<T>({ required: true });
 </script>

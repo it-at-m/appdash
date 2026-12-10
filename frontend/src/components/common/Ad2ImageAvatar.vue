@@ -14,9 +14,10 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { getAvatarHref } from "@/api/ad2imageavatar-client";
-import fallbackAvatar from "@/assets/logo.min.svg";
+import fallbackAvatar from "@/assets/account.min.svg";
 
 const {
   username,
@@ -30,6 +31,7 @@ const {
   size?: number | string;
 }>();
 
+const { t } = useI18n();
 const hasError = ref(false);
 
 const avatarUrl = computed(() => {
@@ -39,5 +41,5 @@ const avatarUrl = computed(() => {
   return getAvatarHref(username, avatarMode, avatarSize);
 });
 
-const altText = computed(() => `Bild von ${username}`);
+const altText = computed(() => t("common.userAvatarAlt", { username }));
 </script>

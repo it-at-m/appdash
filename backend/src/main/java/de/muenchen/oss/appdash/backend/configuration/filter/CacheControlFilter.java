@@ -34,7 +34,7 @@ public class CacheControlFilter extends OncePerRequestFilter {
   @Override
   protected void doFilterInternal(
       @NonNull final HttpServletRequest request,
-      final HttpServletResponse response,
+      @NonNull final HttpServletResponse response,
       @NonNull final FilterChain filterChain)
       throws ServletException, IOException {
 

@@ -2,98 +2,33 @@
   <v-form
     id="create-app-form"
     ref="formRef"
-    v-model="isFormValid"
     @submit.prevent="handleSubmit"
   >
-    <teleport to="body">
-      <v-btn
-        form="create-app-form"
-        type="submit"
-        size="large"
-        density="comfortable"
-        variant="elevated"
-        :disabled="!canSubmit"
-        :loading="isSubmitting"
-        class="app-floating-submit"
-      >
-        {{ t("views.create.app.submit") }}
-      </v-btn>
-    </teleport>
-
     <base-widget-card
       :title="t('views.create.app.sectionSetup')"
       :icon="mdiCog"
       :default-height="false"
       class="mb-4"
     >
-      <v-row density="compact">
+      <v-row>
         <v-col
           v-for="mode in setupModes"
           :key="mode.value"
+          cols="12"
+          sm="6"
         >
-          <v-card
-            link
-            class="option-card pa-3 fill-height"
-            :class="{
-              'option-card--gradient-active':
-                setupMode === 'auto' && mode.value === 'auto',
-              'option-card--active':
-                setupMode === 'manual' && mode.value === 'manual',
-            }"
-            :theme="
-              setupMode === 'auto' && mode.value === 'auto' ? 'dark' : undefined
+          <selectable-option-card
+            :title="mode.title"
+            :description="mode.desc"
+            :icon="mode.icon"
+            :selected="setupMode === mode.value"
+            :variant="
+              mode.value === AppSetupMode.AUTO
+                ? OptionCardVariant.GRADIENT
+                : OptionCardVariant.DEFAULT
             "
-            @click="setSetupMode(mode.value)"
-          >
-            <div class="d-flex align-center fill-height">
-              <v-avatar
-                :color="
-                  setupMode === mode.value
-                    ? mode.value === 'auto'
-                      ? 'white'
-                      : 'primary'
-                    : undefined
-                "
-                variant="tonal"
-                size="40"
-                class="mr-3 flex-shrink-0"
-              >
-                <v-icon :icon="mode.icon" />
-              </v-avatar>
-
-              <div class="flex-grow-1 min-width-0">
-                <div
-                  class="text-subtitle-2 font-weight-bold mb-1"
-                  :class="{
-                    'text-white': setupMode === 'auto' && mode.value === 'auto',
-                  }"
-                >
-                  {{ mode.title }}
-                </div>
-                <div
-                  class="text-caption"
-                  :class="
-                    setupMode === 'auto' && mode.value === 'auto'
-                      ? 'text-white text-opacity-80'
-                      : 'text-medium-emphasis'
-                  "
-                >
-                  {{ mode.desc }}
-                </div>
-              </div>
-
-              <div class="flex-shrink-0 ml-1">
-                <v-icon
-                  :icon="mdiCheckCircle"
-                  :color="setupMode === 'auto' ? 'white' : 'primary'"
-                  :style="{
-                    visibility: setupMode === mode.value ? 'visible' : 'hidden',
-                  }"
-                  aria-hidden="true"
-                />
-              </div>
-            </div>
-          </v-card>
+            @select="setSetupMode(mode.value)"
+          />
         </v-col>
       </v-row>
     </base-widget-card>
@@ -105,7 +40,7 @@
       class="mb-4"
     >
       <v-text-field
-        v-if="setupMode === 'auto'"
+        v-if="setupMode === AppSetupMode.AUTO"
         v-model="form.storeUrl"
         :label="t('views.create.app.storeUrlLabel')"
         :placeholder="t('views.create.app.storeUrlPlaceholder')"
@@ -135,7 +70,7 @@
       </v-text-field>
 
       <v-row density="compact">
-        <v-col :md="false">
+        <v-col>
           <v-text-field
             v-model="form.name"
             :label="t('views.create.app.appNameLabel')"
@@ -143,15 +78,15 @@
           />
         </v-col>
 
-        <template v-if="setupMode === 'manual'">
-          <v-col>
+        <template v-if="setupMode === AppSetupMode.MANUAL">
+          <v-col md="6">
             <v-text-field
               v-model="form.bundleId"
               :label="t('views.detail.appTab.info.bundleId')"
               :placeholder="t('views.detail.appTab.info.bundleIdPlaceholder')"
             />
           </v-col>
-          <v-col>
+          <v-col md="6">
             <v-text-field
               v-model="form.appstoreId"
               :label="t('views.detail.appTab.info.appstoreId')"
@@ -187,13 +122,11 @@
           />
         </v-col>
 
-        <v-col v-if="setupMode === 'manual'">
+        <v-col v-if="setupMode === AppSetupMode.MANUAL">
           <v-switch
             v-model="form.isInternal"
             color="internal"
-            :label="t('common.internal')"
-            inset
-            hide-details="auto"
+            :label="t('views.detail.appTab.info.isInternal')"
           />
         </v-col>
       </v-row>
@@ -206,10 +139,10 @@
       class="mb-4"
     >
       <v-row density="compact">
-        <v-col :md="false">
+        <v-col>
           <v-autocomplete
             v-model="form.selectedClientKeys"
-            :label="t('views.detail.processTab.info.client')"
+            :label="t('views.detail.processTab.info.clientInfos')"
             :items="clientOptions"
             multiple
             clearable
@@ -223,7 +156,7 @@
               v-model="effectiveProcessOs"
               :label="t('views.detail.processTab.info.os')"
               :items="osOptions"
-              :disabled="setupMode === 'auto'"
+              :disabled="setupMode === AppSetupMode.AUTO"
               :rules="[rules.required]"
             />
           </v-col>
@@ -244,31 +177,37 @@
             <v-switch
               v-model="form.isPilot"
               color="pilot"
-              :label="t('common.pilot')"
+              :label="t('views.detail.processTab.info.isPilot')"
               hide-details
             />
             <v-switch
               v-model="form.isCritical"
               color="critical"
-              :label="t('common.critical')"
+              :label="t('views.detail.processTab.info.isCritical')"
               hide-details
             />
           </v-col>
         </template>
       </v-row>
     </base-widget-card>
+
+    <save-leave-dialog :dirty="hasUnsavedChanges" />
   </v-form>
 </template>
 
 <script setup lang="ts">
 import type { AppDetailDTO } from "@/api/generated/appdash-backend/models/AppDetailDTO";
-import type { InfoMappingDTO } from "@/api/generated/appdash-backend/models/InfoMappingDTO";
+import type { Category } from "@/api/generated/appdash-backend/models/Category";
+import type { Client } from "@/api/generated/appdash-backend/models/Client";
+import type { Mbuc } from "@/api/generated/appdash-backend/models/Mbuc";
+import type { Priority } from "@/api/generated/appdash-backend/models/Priority";
+import type { Status } from "@/api/generated/appdash-backend/models/Status";
+import type { Visibility } from "@/api/generated/appdash-backend/models/Visibility";
 import type { VForm } from "vuetify/components";
 
 import {
   mdiAirplaneTakeoff,
   mdiApple,
-  mdiCheckCircle,
   mdiCog,
   mdiGooglePlay,
   mdiInformation,
@@ -279,22 +218,36 @@ import { computed, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
-import { Category } from "@/api/generated/appdash-backend/models/Category";
-import { Client } from "@/api/generated/appdash-backend/models/Client";
-import { Mbuc } from "@/api/generated/appdash-backend/models/Mbuc";
 import { OS } from "@/api/generated/appdash-backend/models/OS";
-import { Priority } from "@/api/generated/appdash-backend/models/Priority";
-import { Status } from "@/api/generated/appdash-backend/models/Status";
-import { Visibility } from "@/api/generated/appdash-backend/models/Visibility";
+import SelectableOptionCard, {
+  OptionCardVariant,
+} from "@/components/appcenter/common/element/SelectableOptionCard.vue";
 import BaseWidgetCard from "@/components/appcenter/common/widget/BaseWidgetCard.vue";
+import SaveLeaveDialog from "@/components/common/SaveLeaveDialog.vue";
 import { useEnum } from "@/composables/useEnum";
-import { ROUTES } from "@/constants";
+import { useValidationRules } from "@/composables/useValidationRules";
+import {
+  APP_DEFAULTS,
+  AppSetupMode,
+  EnumName,
+  PROCESS_DEFAULTS,
+  ROUTES,
+} from "@/constants";
 import { useAppStore } from "@/stores/app";
-import { toFirstLetterUppercase } from "@/util/formatter";
+import {
+  isValidStoreUrl,
+  parseStoreUrl,
+  toClientInfoMappings,
+} from "@/util/appHelpers";
+
+const emit = defineEmits<{
+  "update:canSubmit": [value: boolean];
+  "update:isSubmitting": [value: boolean];
+}>();
 
 interface FormState {
   name: string;
-  storeUrl: string;
+  storeUrl: string | null;
   bundleId: string;
   appstoreId: string;
   category: Category;
@@ -309,45 +262,34 @@ interface FormState {
   isCritical: boolean;
 }
 
-const PLAY_STORE_REGEX =
-  /play\.google\.com\/store\/apps\/details\?(?:[^&]*&)*id=([a-z0-9._]+)/i;
-const APP_STORE_REGEX =
-  /(?:apps|itunes)\.apple\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?app\/(?:([^/]+)\/)?id(\d+)/i;
-
 const { t } = useI18n();
 const router = useRouter();
 const appStore = useAppStore();
 const { getOptions } = useEnum();
+const { required } = useValidationRules();
 
-const DEFAULT_CATEGORY = Category.DEFAULT ?? Object.values(Category)[0];
-const DEFAULT_MBUC = Mbuc.USE ?? Object.values(Mbuc)[0];
-const DEFAULT_VISIBILITY = Visibility.PUBLIC ?? Object.values(Visibility)[0];
-const DEFAULT_PRIORITY = Priority.DEFAULT ?? Object.values(Priority)[0];
-const DEFAULT_OS = OS.ANDROID ?? Object.values(OS)[0];
-const DEFAULT_STATUS = Status.PLANNED ?? Object.values(Status)[0];
-
-const categoryOptions = computed(() => getOptions("category", Category));
-const mbucOptions = computed(() => getOptions("mbuc", Mbuc));
-const visibilityOptions = computed(() => getOptions("visibility", Visibility));
-const osOptions = computed(() => getOptions("os", OS));
-const statusOptions = computed(() => getOptions("status", Status));
-const clientOptions = computed(() => getOptions("client", Client));
+const categoryOptions = computed(() => getOptions(EnumName.CATEGORY));
+const mbucOptions = computed(() => getOptions(EnumName.MBUC));
+const visibilityOptions = computed(() => getOptions(EnumName.VISIBILITY));
+const osOptions = computed(() => getOptions(EnumName.OS));
+const statusOptions = computed(() => getOptions(EnumName.STATUS));
+const clientOptions = computed(() => getOptions(EnumName.CLIENT));
 
 const formRef = ref<VForm | null>(null);
-const isFormValid = ref(false);
 const isSubmitting = ref(false);
-const setupMode = ref<"auto" | "manual">("auto");
+const isSubmitted = ref(false);
+const setupMode = ref<AppSetupMode>(AppSetupMode.AUTO);
 const detectedOs = ref<OS | null>(null);
 
 const setupModes = computed(() => [
   {
-    value: "auto" as const,
+    value: AppSetupMode.AUTO,
     title: t("views.create.app.setupAutoTitle"),
     desc: t("views.create.app.setupAutoDesc"),
     icon: mdiStorefront,
   },
   {
-    value: "manual" as const,
+    value: AppSetupMode.MANUAL,
     title: t("views.create.app.setupManualTitle"),
     desc: t("views.create.app.setupManualDesc"),
     icon: mdiTuneVariant,
@@ -359,28 +301,63 @@ const form = reactive<FormState>({
   storeUrl: "",
   bundleId: "",
   appstoreId: "",
-  category: DEFAULT_CATEGORY,
-  mbuc: DEFAULT_MBUC,
-  visibility: DEFAULT_VISIBILITY,
-  priority: DEFAULT_PRIORITY,
+  category: APP_DEFAULTS.CATEGORY,
+  mbuc: APP_DEFAULTS.MBUC,
+  visibility: APP_DEFAULTS.VISIBILITY,
+  priority: APP_DEFAULTS.PRIORITY,
   isInternal: false,
   selectedClientKeys: [],
-  processOs: DEFAULT_OS,
-  processStatus: DEFAULT_STATUS,
+  processOs: PROCESS_DEFAULTS.OS,
+  processStatus: PROCESS_DEFAULTS.STATUS,
   isPilot: false,
   isCritical: false,
 });
 
+const hasUnsavedChanges = computed(
+  () =>
+    !isSubmitted.value &&
+    (form.name.trim() !== "" ||
+      (form.storeUrl ?? "").trim() !== "" ||
+      form.bundleId.trim() !== "" ||
+      form.appstoreId.trim() !== "" ||
+      form.selectedClientKeys.length > 0 ||
+      form.category !== APP_DEFAULTS.CATEGORY ||
+      form.mbuc !== APP_DEFAULTS.MBUC ||
+      form.visibility !== APP_DEFAULTS.VISIBILITY ||
+      form.priority !== APP_DEFAULTS.PRIORITY ||
+      form.isInternal !== (setupMode.value === AppSetupMode.MANUAL) ||
+      form.processOs !== PROCESS_DEFAULTS.OS ||
+      form.processStatus !== PROCESS_DEFAULTS.STATUS ||
+      form.isPilot ||
+      form.isCritical)
+);
+
 const canSubmit = computed(() => {
   if (!form.name.trim()) return false;
-  if (setupMode.value === "auto") {
-    return Boolean(form.storeUrl.trim() && detectedOs.value);
+  if (setupMode.value === AppSetupMode.AUTO) {
+    return Boolean((form.storeUrl ?? "").trim() && detectedOs.value);
   }
   return true;
 });
 
+watch(
+  canSubmit,
+  (val) => {
+    emit("update:canSubmit", val);
+  },
+  { immediate: true }
+);
+
+watch(
+  isSubmitting,
+  (val) => {
+    emit("update:isSubmitting", val);
+  },
+  { immediate: true }
+);
+
 const isClientSelectionEnabled = computed(() =>
-  setupMode.value === "auto"
+  setupMode.value === AppSetupMode.AUTO
     ? detectedOs.value !== null
     : form.name.trim().length > 0
 );
@@ -395,7 +372,7 @@ const hasProcess = computed(
 
 const effectiveProcessOs = computed({
   get: () =>
-    setupMode.value === "auto" && detectedOs.value
+    setupMode.value === AppSetupMode.AUTO && detectedOs.value
       ? detectedOs.value
       : form.processOs,
   set: (val: OS) => {
@@ -403,109 +380,79 @@ const effectiveProcessOs = computed({
   },
 });
 
-function setSetupMode(mode: "auto" | "manual") {
+function setSetupMode(mode: AppSetupMode) {
   if (setupMode.value === mode) return;
   setupMode.value = mode;
-  if (mode === "manual" && detectedOs.value) {
+  form.isInternal = mode === AppSetupMode.MANUAL;
+  if (mode === AppSetupMode.MANUAL && detectedOs.value) {
     form.processOs = detectedOs.value;
   }
   formRef.value?.resetValidation();
 }
 
 function onStoreUrlChanged(url: string | null) {
-  if (!url) {
+  const parsed = parseStoreUrl(url);
+  if (!parsed) {
     detectedOs.value = null;
     form.bundleId = "";
     form.appstoreId = "";
     return;
   }
 
-  const trimmed = url.trim();
-  const playMatch = trimmed.match(PLAY_STORE_REGEX);
-  if (playMatch) {
-    detectedOs.value = OS.ANDROID;
-    form.processOs = OS.ANDROID;
-    form.bundleId = playMatch[1] ?? "";
-    form.appstoreId = "";
+  detectedOs.value = parsed.os;
+  form.processOs = parsed.os;
+  form.bundleId = parsed.bundleId;
+  form.appstoreId = parsed.appstoreId;
 
-    if (!form.name && form.bundleId) {
-      const parts = form.bundleId.split(".");
-      const raw = parts[parts.length - 1] ?? form.bundleId;
-      form.name = toFirstLetterUppercase(raw);
-    }
-    return;
+  if (!form.name.trim() && parsed.suggestedName) {
+    form.name = parsed.suggestedName;
   }
-
-  const appleMatch = trimmed.match(APP_STORE_REGEX);
-  if (appleMatch) {
-    detectedOs.value = OS.IOS;
-    form.processOs = OS.IOS;
-    form.appstoreId = appleMatch[2] ?? "";
-    form.bundleId = "";
-
-    const slug = appleMatch[1];
-    if (!form.name && slug) {
-      form.name = slug
-        .replaceAll("-", " ")
-        .replace(/\b\w/g, (c) => c.toUpperCase());
-    }
-    return;
-  }
-
-  detectedOs.value = null;
 }
 
 const rules = {
-  required: (v: unknown) =>
-    (v !== null && v !== undefined && String(v).trim().length > 0) ||
-    t("common.validationRequired"),
-  storeUrl: (v: string) =>
-    !v ||
-    PLAY_STORE_REGEX.test(v) ||
-    APP_STORE_REGEX.test(v) ||
-    t("views.create.validationStoreUrl"),
+  required,
+  storeUrl: (v: string | null | undefined) =>
+    isValidStoreUrl(v) || t("views.create.validationStoreUrl"),
 };
 
 async function handleSubmit() {
-  const result = await formRef.value?.validate();
-  if (!result?.valid || !canSubmit.value) return;
+  if (isSubmitting.value) return;
 
   isSubmitting.value = true;
-
-  const payload: AppDetailDTO = {
-    name: form.name.trim(),
-    bundleId: form.bundleId?.trim() || undefined,
-    appstoreId: form.appstoreId?.trim() || undefined,
-    category: form.category,
-    mbuc: form.mbuc,
-    visibility: form.visibility,
-    priority: form.priority,
-    isInternal: form.isInternal,
-    appProcesses: [],
-  };
-
-  if (hasProcess.value) {
-    const clientInfos: InfoMappingDTO[] = form.selectedClientKeys.map(
-      (key) => ({
-        key,
-        value: clientOptions.value.find((c) => c.value === key)?.title ?? key,
-      })
-    );
-
-    payload.appProcesses = [
-      {
-        os: effectiveProcessOs.value,
-        status: form.processStatus,
-        isPilot: form.isPilot,
-        isCritical: form.isCritical,
-        clientInfos,
-      },
-    ];
-  }
-
   try {
+    const result = await formRef.value?.validate();
+    if (!result?.valid || !canSubmit.value) return;
+
+    const payload: AppDetailDTO = {
+      name: form.name.trim(),
+      bundleId: form.bundleId.trim() || undefined,
+      appstoreId: form.appstoreId.trim() || undefined,
+      category: form.category,
+      mbuc: form.mbuc,
+      visibility: form.visibility,
+      priority: form.priority,
+      isInternal: form.isInternal,
+      appProcesses: [],
+    };
+
+    if (hasProcess.value) {
+      payload.appProcesses = [
+        {
+          os: effectiveProcessOs.value,
+          status: form.processStatus,
+          isPilot: form.isPilot,
+          isCritical: form.isCritical,
+          clientInfos: toClientInfoMappings(
+            form.selectedClientKeys,
+            clientOptions.value
+          ),
+        },
+      ];
+    }
+
     const created = await appStore.createApp(payload);
     if (created) {
+      isSubmitted.value = true;
       await router.push(ROUTES.APPS);
     }
   } finally {
@@ -513,49 +460,3 @@ async function handleSubmit() {
   }
 }
 </script>
-
-<style scoped>
-.app-floating-submit {
-  position: fixed;
-  top: 78px;
-  right: 16px;
-  z-index: 2000;
-  transition:
-    background-color 0.2s ease,
-    opacity 0.2s ease;
-}
-
-.option-card {
-  border-radius: 12px;
-  border: 2px solid rgba(var(--v-theme-on-surface), 0.16);
-  transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease;
-}
-
-.option-card:hover {
-  border-color: rgba(var(--v-theme-on-surface), 0.38);
-}
-
-.option-card--active {
-  border-color: rgb(var(--v-theme-primary)) !important;
-  background-color: rgba(var(--v-theme-primary), 0.08);
-}
-
-.option-card--gradient-active {
-  border: 2px solid transparent;
-  background-image:
-    linear-gradient(
-      rgba(var(--v-theme-primary), 0.08),
-      rgba(var(--v-theme-primary), 0.08)
-    ),
-    linear-gradient(
-      135deg,
-      rgb(var(--v-theme-submarineBlue)) 0%,
-      rgb(var(--v-theme-sunsetOrange)) 100%
-    );
-  background-origin: padding-box, border-box;
-  background-clip: padding-box, border-box;
-  color-scheme: dark;
-}
-</style>

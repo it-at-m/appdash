@@ -42,7 +42,7 @@ public class NfcRequestFilter extends OncePerRequestFilter {
 
   @Override
   protected void doFilterInternal(
-      final HttpServletRequest request,
+      @NonNull final HttpServletRequest request,
       @NonNull final HttpServletResponse response,
       @NonNull final FilterChain filterChain)
       throws ServletException, IOException {

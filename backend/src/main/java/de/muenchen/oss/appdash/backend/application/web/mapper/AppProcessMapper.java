@@ -33,6 +33,7 @@ public interface AppProcessMapper {
 
   @InheritConfiguration(name = "toEntity")
   @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.SET_TO_NULL)
+  @Mapping(target = "commentInfos", qualifiedByName = "updateCommentMappings")
   void updateEntityFromDto(AppProcessDetailDTO dto, @MappingTarget AppProcess entity);
 
   @AfterMapping

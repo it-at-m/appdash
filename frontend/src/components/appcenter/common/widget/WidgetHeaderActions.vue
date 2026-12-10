@@ -6,7 +6,7 @@
     <slot name="prepend" />
 
     <v-chip
-      v-if="count !== undefined && count > 0"
+      v-if="count && count > 0"
       variant="tonal"
       color="primary"
       rounded="lg"
@@ -16,19 +16,16 @@
     </v-chip>
 
     <v-btn
+      v-if="!readonly"
       icon
-      :color="mode === 'add' ? 'primary' : undefined"
-      :title="
-        mode === 'add' ? t('common.actions.add') : t('common.actions.edit')
-      "
-      :aria-label="
-        mode === 'add' ? t('common.actions.add') : t('common.actions.edit')
-      "
-      @click="mode === 'add' ? emit('add') : emit('edit')"
+      :color="isAddMode ? 'primary' : undefined"
+      :title="actionLabel"
+      :aria-label="actionLabel"
+      @click="isAddMode ? emit('add') : emit('edit')"
     >
       <v-icon
-        :size="mode === 'add' ? undefined : 'small'"
-        :icon="mode === 'add' ? mdiPlus : mdiPencil"
+        :size="isAddMode ? undefined : 'small'"
+        :icon="isAddMode ? mdiPlus : mdiPencil"
       />
     </v-btn>
   </div>
@@ -38,48 +35,58 @@
     class="d-flex align-center ga-1"
   >
     <v-btn
-      icon
-      color="success"
+      :icon="mdiCheck"
+      :color="STATUS_INDICATORS.SUCCESS"
       :disabled="!canSave || loading"
       :loading="loading"
       :title="t('common.actions.save')"
       :aria-label="t('common.actions.save')"
       @click="emit('save')"
-    >
-      <v-icon :icon="mdiCheck" />
-    </v-btn>
+    />
 
     <v-btn
-      icon
-      color="error"
+      :icon="mdiClose"
+      :color="STATUS_INDICATORS.ERROR"
       :disabled="loading"
       :title="t('common.actions.cancel')"
       :aria-label="t('common.actions.cancel')"
       @click="emit('cancel')"
-    >
-      <v-icon :icon="mdiClose" />
-    </v-btn>
+    />
   </div>
 </template>
 
+<script lang="ts">
+export const HeaderActionMode = {
+  ADD: "add",
+  EDIT: "edit",
+} as const;
+
+export type HeaderActionMode =
+  (typeof HeaderActionMode)[keyof typeof HeaderActionMode];
+</script>
+
 <script setup lang="ts">
 import { mdiCheck, mdiClose, mdiPencil, mdiPlus } from "@mdi/js";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-interface Props {
+import { STATUS_INDICATORS } from "@/constants";
+
+const {
+  isEditing,
+  mode = HeaderActionMode.ADD,
+  canSave = true,
+  loading = false,
+  readonly = false,
+  count = undefined,
+} = defineProps<{
   isEditing: boolean;
-  mode?: "add" | "edit";
+  mode?: HeaderActionMode;
   canSave?: boolean;
   loading?: boolean;
+  readonly?: boolean;
   count?: number;
-}
-
-withDefaults(defineProps<Props>(), {
-  mode: "add",
-  canSave: true,
-  loading: false,
-  count: undefined,
-});
+}>();
 
 const emit = defineEmits<{
   add: [];
@@ -89,4 +96,10 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+
+const isAddMode = computed(() => mode === HeaderActionMode.ADD);
+
+const actionLabel = computed(() =>
+  isAddMode.value ? t("common.actions.add") : t("common.actions.edit")
+);
 </script>

@@ -7,6 +7,8 @@
       <widget-header-actions
         :is-editing="isAdding"
         :can-save="canSave"
+        :loading="isSaving"
+        :readonly="!canEdit"
         :count="sortedProcesses.length"
         @add="startAdd"
         @save="saveProcess"
@@ -16,24 +18,22 @@
 
     <div
       v-if="isAdding"
-      class="flex-grow-1 overflow-y-auto px-2 pb-2"
+      class="flex-grow-1 overflow-y-auto px-3 py-2"
     >
       <v-form
-        ref="formRef"
+        ref="processForm"
         v-model="isFormValid"
-        class="d-flex flex-column fill-height"
+        class="d-flex flex-column"
         @submit.prevent="saveProcess"
       >
-        <div class="text-caption font-weight-bold text-medium-emphasis mb-2">
+        <div class="text-medium-emphasis mb-2">
           {{ t("common.actions.add") }}
         </div>
 
         <v-autocomplete
           v-model="newProcessForm.selectedClientKeys"
-          :label="t('views.detail.processTab.info.client')"
+          :label="t('views.detail.processTab.info.clientInfos')"
           :items="clientOptions"
-          item-title="title"
-          item-value="value"
           multiple
           clearable
           class="mb-2"
@@ -44,8 +44,6 @@
           v-model="newProcessForm.os"
           :label="t('views.detail.processTab.info.os')"
           :items="osOptions"
-          item-title="title"
-          item-value="value"
           class="mb-2"
           :rules="[rules.required]"
         />
@@ -54,8 +52,6 @@
           v-model="newProcessForm.status"
           :label="t('views.detail.processTab.info.status')"
           :items="statusOptions"
-          item-title="title"
-          item-value="value"
           class="mb-2"
           :rules="[rules.required]"
         />
@@ -64,13 +60,13 @@
           <v-switch
             v-model="newProcessForm.isPilot"
             color="pilot"
-            :label="t('common.pilot')"
+            :label="t('views.detail.processTab.info.isPilot')"
           />
 
           <v-switch
             v-model="newProcessForm.isCritical"
             color="critical"
-            :label="t('common.critical')"
+            :label="t('views.detail.processTab.info.isCritical')"
           />
         </div>
       </v-form>
@@ -90,41 +86,47 @@
 
     <widget-empty-state
       v-else
-      :icon="mdiCheckboxBlankOff"
+      :icon="mdiAirplaneTakeoff"
       :text="t('views.detail.appTab.processes.empty')"
+      class="align-center fill-height"
     >
       <v-btn
-        color="primary"
-        class="text-none"
+        v-if="canEdit"
         :prepend-icon="mdiPlus"
+        density="comfortable"
+        size="large"
         @click="startAdd"
       >
         {{ t("common.actions.add") }}
       </v-btn>
     </widget-empty-state>
+
+    <save-leave-dialog :dirty="hasUnsavedChanges" />
   </base-widget-card>
 </template>
 
 <script setup lang="ts">
 import type { AppDetailDTO } from "@/api/generated/appdash-backend/models/AppDetailDTO";
 import type { AppProcessDetailDTO } from "@/api/generated/appdash-backend/models/AppProcessDetailDTO";
-import type { InfoMappingDTO } from "@/api/generated/appdash-backend/models/InfoMappingDTO";
-import type { AppProcessType } from "@/routes/apps/detail.vue";
+import type { Client } from "@/api/generated/appdash-backend/models/Client";
+import type { OS } from "@/api/generated/appdash-backend/models/OS";
+import type { Status } from "@/api/generated/appdash-backend/models/Status";
 import type { VForm } from "vuetify/components";
 
-import { mdiAirplaneTakeoff, mdiCheckboxBlankOff, mdiPlus } from "@mdi/js";
-import { computed, reactive, ref } from "vue";
+import { mdiAirplaneTakeoff, mdiPlus } from "@mdi/js";
+import { computed, nextTick, reactive, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { Client } from "@/api/generated/appdash-backend/models/Client";
-import { OS } from "@/api/generated/appdash-backend/models/OS";
-import { Status } from "@/api/generated/appdash-backend/models/Status";
 import ProcessElement from "@/components/appcenter/common/element/ProcessElement.vue";
 import BaseWidgetCard from "@/components/appcenter/common/widget/BaseWidgetCard.vue";
 import WidgetEmptyState from "@/components/appcenter/common/widget/WidgetEmptyState.vue";
 import WidgetHeaderActions from "@/components/appcenter/common/widget/WidgetHeaderActions.vue";
+import SaveLeaveDialog from "@/components/common/SaveLeaveDialog.vue";
 import { useEnum } from "@/composables/useEnum";
-import { useAppStore } from "@/stores/app";
+import { useValidationRules } from "@/composables/useValidationRules";
+import { EnumName, PROCESS_DEFAULTS } from "@/constants";
+import { useProcessStore } from "@/stores/process";
+import { toClientInfoMappings } from "@/util/appHelpers";
 
 interface NewProcessState {
   os?: OS;
@@ -134,35 +136,30 @@ interface NewProcessState {
   isCritical: boolean;
 }
 
-const props = defineProps<{
+const { app, canEdit = true } = defineProps<{
   app: AppDetailDTO;
+  canEdit?: boolean;
 }>();
 
 const emit = defineEmits<{
-  "open-process": [proc: AppProcessType];
-  "update-app": [updated: Partial<AppDetailDTO>];
-  "update:app": [updated: Partial<AppDetailDTO>];
+  "open-process": [proc: AppProcessDetailDTO];
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { getOptions } = useEnum();
-const appStore = useAppStore();
+const processStore = useProcessStore();
 
-const effectiveApp = computed<AppDetailDTO>(() => {
-  const current = appStore.currentApp;
-  if (current !== null && current.id === props.app?.id) {
-    return current;
-  }
-  return props.app;
-});
-
-const osOptions = computed(() => getOptions("os", OS));
-const statusOptions = computed(() => getOptions("status", Status));
-const clientOptions = computed(() => getOptions("client", Client));
+const osOptions = computed(() => getOptions(EnumName.OS));
+const statusOptions = computed(() => getOptions(EnumName.STATUS));
+const clientOptions = computed(() => getOptions(EnumName.CLIENT));
+const collator = computed(
+  () => new Intl.Collator(locale.value, { sensitivity: "base" })
+);
 
 const isAdding = ref(false);
-const formRef = ref<VForm | null>(null);
-const isFormValid = ref(false);
+const isSaving = ref(false);
+const formRef = useTemplateRef<VForm>("processForm");
+const isFormValid = ref<boolean | null>(null);
 
 const newProcessForm = reactive<NewProcessState>({
   os: undefined,
@@ -173,22 +170,21 @@ const newProcessForm = reactive<NewProcessState>({
 });
 
 const sortedProcesses = computed(() => {
-  if (!effectiveApp.value.appProcesses) return [];
+  const processes = app.appProcesses;
+  if (!processes?.length) return [];
 
-  return [...effectiveApp.value.appProcesses].sort((a, b) => {
-    const osA = a.os ?? "";
-    const osB = b.os ?? "";
-    const osComparison = osA.localeCompare(osB);
+  const cmp = collator.value;
+
+  return [...processes].sort((a, b) => {
+    const osComparison = cmp.compare(a.os ?? "", b.os ?? "");
     if (osComparison !== 0) return osComparison;
 
     const clientA = a.clientInfos?.[0]?.value ?? a.clientInfos?.[0]?.key ?? "";
     const clientB = b.clientInfos?.[0]?.value ?? b.clientInfos?.[0]?.key ?? "";
-    const clientComparison = clientA.localeCompare(clientB);
+    const clientComparison = cmp.compare(clientA, clientB);
     if (clientComparison !== 0) return clientComparison;
 
-    const idA = String(a.id ?? "");
-    const idB = String(b.id ?? "");
-    return idA.localeCompare(idB, undefined, { numeric: true });
+    return (a.id ?? 0) - (b.id ?? 0);
   });
 });
 
@@ -197,18 +193,31 @@ const canSave = computed(() => {
     Boolean(newProcessForm.os) &&
     Boolean(newProcessForm.status) &&
     newProcessForm.selectedClientKeys.length > 0 &&
-    isFormValid.value
+    isFormValid.value !== false
   );
 });
 
+const hasUnsavedChanges = computed(
+  () =>
+    isAdding.value &&
+    (newProcessForm.os !== PROCESS_DEFAULTS.OS ||
+      newProcessForm.status !== PROCESS_DEFAULTS.STATUS ||
+      newProcessForm.selectedClientKeys.length > 0 ||
+      newProcessForm.isPilot ||
+      newProcessForm.isCritical)
+);
+
 function startAdd() {
-  newProcessForm.os = OS.ANDROID;
-  newProcessForm.status = Status.PLANNED;
+  if (!canEdit) return;
+  newProcessForm.os = PROCESS_DEFAULTS.OS;
+  newProcessForm.status = PROCESS_DEFAULTS.STATUS;
   newProcessForm.selectedClientKeys = [];
   newProcessForm.isPilot = false;
   newProcessForm.isCritical = false;
   isAdding.value = true;
-  formRef.value?.resetValidation();
+  void nextTick(() => {
+    formRef.value?.resetValidation();
+  });
 }
 
 function cancelAdd() {
@@ -216,49 +225,45 @@ function cancelAdd() {
 }
 
 async function saveProcess() {
-  const appId = effectiveApp.value.id;
-  if (!canSave.value || !appId) return;
+  const appId = app.id;
+  if (!canSave.value || appId == null || isSaving.value) return;
 
   const result = await formRef.value?.validate();
   if (!result?.valid) return;
-
-  const clientInfos: InfoMappingDTO[] = newProcessForm.selectedClientKeys.map(
-    (key) => {
-      const match = clientOptions.value.find((c) => c.value === key);
-      return {
-        key,
-        value: match ? match.title : key,
-      };
-    }
-  );
 
   const newProcess: AppProcessDetailDTO = {
     os: newProcessForm.os,
     status: newProcessForm.status,
     isPilot: newProcessForm.isPilot,
     isCritical: newProcessForm.isCritical,
-    clientInfos,
+    clientInfos: toClientInfoMappings(
+      newProcessForm.selectedClientKeys,
+      clientOptions.value
+    ),
   };
 
-  const created = await appStore.createProcess(appId, newProcess);
-  if (created) {
-    emit("open-process", created);
-    const updatedData: Partial<AppDetailDTO> = {
-      ...effectiveApp.value,
-      appProcesses: effectiveApp.value.appProcesses,
-    };
-    emit("update-app", updatedData);
-    emit("update:app", updatedData);
+  isSaving.value = true;
+  try {
+    const created = await processStore.createProcess(appId, newProcess);
+    if (created) {
+      emit("open-process", created);
+      isAdding.value = false;
+    }
+  } finally {
+    isSaving.value = false;
   }
-
-  isAdding.value = false;
 }
 
+watch(
+  () => app.id,
+  () => {
+    if (isAdding.value) cancelAdd();
+  }
+);
+
+const { required, requiredArray } = useValidationRules();
 const rules = {
-  required: (v: unknown) =>
-    (v !== null && v !== undefined && String(v).trim().length > 0) ||
-    t("common.validationRequired"),
-  requiredClients: (v: Client[]) =>
-    (Array.isArray(v) && v.length > 0) || t("common.validationRequired"),
+  required,
+  requiredClients: requiredArray,
 };
 </script>

@@ -7,14 +7,14 @@
     <template #activator="{ props: open }">
       <v-btn
         v-if="buttontext"
-        color="primary"
         v-bind="open"
         :text="buttontext"
       />
       <v-btn
         v-else-if="icontext"
         icon
-        color="primary"
+        :title="iconLabel || undefined"
+        :aria-label="iconLabel || undefined"
         v-bind="open"
       >
         <v-icon :icon="icontext" />
@@ -27,14 +27,10 @@
     >
       <v-card-actions>
         <v-spacer />
-        <v-btn
-          variant="text"
-          @click="no"
-        >
+        <v-btn @click="no">
           {{ t("common.actions.no") }}
         </v-btn>
         <v-btn
-          color="primary"
           variant="elevated"
           @click="yes"
         >
@@ -51,6 +47,7 @@ import { useI18n } from "vue-i18n";
 defineProps<{
   buttontext?: string;
   icontext?: string;
+  iconLabel?: string;
   dialogtitle: string;
   dialogtext: string;
 }>();

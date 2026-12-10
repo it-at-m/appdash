@@ -32,7 +32,6 @@ const defaultApps: AppSummaryDTO[] = [
   {
     id: 101,
     name: "Chrome",
-    eKey: "E00101",
     priority: Priority.HIGH,
     visibility: Visibility.PUBLIC,
     timestampUpdated: new Date(Date.now() - 1000 * 60 * 14),
@@ -40,15 +39,13 @@ const defaultApps: AppSummaryDTO[] = [
   {
     id: 102,
     name: "Chrome",
-    eKey: "E00101",
     priority: Priority.DEFAULT,
-    visibility: Visibility.SERVICE,
+    visibility: Visibility.BETRIEB,
     timestampUpdated: new Date(Date.now() - 1000 * 60 * 58),
   },
   {
     id: 103,
     name: "HandyParken",
-    eKey: "E00103",
     priority: Priority.LOWEST,
     visibility: Visibility.PRIVATE,
     timestampUpdated: new Date(Date.now() - 1000 * 60 * 60 * 3),

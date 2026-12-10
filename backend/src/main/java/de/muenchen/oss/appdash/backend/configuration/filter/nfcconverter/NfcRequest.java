@@ -26,7 +26,7 @@ import lombok.extern.slf4j.Slf4j;
  * @see java.text.Normalizer
  */
 @Slf4j
-public class NfcRequest extends HttpServletRequestWrapper implements HttpServletRequest {
+public class NfcRequest extends HttpServletRequestWrapper {
 
   private Map<String, String[]> params;
 

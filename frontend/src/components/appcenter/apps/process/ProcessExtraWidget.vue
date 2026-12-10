@@ -6,7 +6,9 @@
     <template #append>
       <widget-header-actions
         :is-editing="isEditorOpen"
-        :can-save="isFormValid"
+        :can-save="Boolean(isFormValid) && hasUnsavedChanges"
+        :loading="isSaving"
+        :readonly="!canEdit"
         @add="startAdd"
         @save="saveEntry"
         @cancel="cancelEditor"
@@ -24,6 +26,7 @@
         :items="currentList"
         :empty-icon="currentTab.emptyIcon"
         :empty-text="currentTab.emptyText"
+        :readonly="!canEdit"
         @add="startAdd"
         @edit="startEdit"
         @delete="deleteItem"
@@ -40,12 +43,8 @@
           class="d-flex flex-column"
           @submit.prevent="saveEntry"
         >
-          <div class="text-caption font-weight-bold text-medium-emphasis mb-2">
-            {{
-              editingIndex !== null
-                ? t("common.actions.edit")
-                : t("common.actions.add")
-            }}
+          <div class="text-medium-emphasis mb-2">
+            {{ isEditing ? t("common.actions.edit") : t("common.actions.add") }}
           </div>
 
           <v-text-field
@@ -64,14 +63,16 @@
         </v-form>
       </div>
     </div>
+
+    <save-leave-dialog :dirty="hasUnsavedChanges" />
   </base-widget-card>
 </template>
 
 <script setup lang="ts">
 import type { AppProcessDetailDTO } from "@/api/generated/appdash-backend/models/AppProcessDetailDTO";
-import type { KeyValueItem } from "@/components/appcenter/common/widget/WidgetKeyValueList.vue";
-import type { TabList } from "@/components/appcenter/common/widget/WidgetTabSwitcher.vue";
-import type { AppProcessType } from "@/routes/apps/detail.vue";
+import type { TabOption } from "@/components/appcenter/common/widget/WidgetTabSwitcher.vue";
+import type { SaveUpdateOptions } from "@/composables/useApiAction";
+import type { KeyValueItem } from "@/composables/useKeyValueEditor";
 
 import {
   mdiCloudAlert,
@@ -81,68 +82,72 @@ import {
 } from "@mdi/js";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute } from "vue-router";
 
 import BaseWidgetCard from "@/components/appcenter/common/widget/BaseWidgetCard.vue";
 import WidgetHeaderActions from "@/components/appcenter/common/widget/WidgetHeaderActions.vue";
 import WidgetKeyValueList from "@/components/appcenter/common/widget/WidgetKeyValueList.vue";
 import WidgetTabSwitcher from "@/components/appcenter/common/widget/WidgetTabSwitcher.vue";
+import SaveLeaveDialog from "@/components/common/SaveLeaveDialog.vue";
 import { useKeyValueEditor } from "@/composables/useKeyValueEditor";
-import { useAppStore } from "@/stores/app";
 
 type ExtraPropKey = "cloudInfos" | "aiInfos" | "licenseInfos";
 
-const props = defineProps<{
-  process: AppProcessType;
-  appId?: number;
+interface ExtraTab extends TabOption<ExtraPropKey> {
+  emptyIcon: string;
+  emptyText: string;
+  keyLabel: string;
+  valueLabel: string;
+}
+
+const {
+  process,
+  canEdit = true,
+  saveProcess = undefined,
+} = defineProps<{
+  process: AppProcessDetailDTO;
+  canEdit?: boolean;
+  saveProcess?: (
+    updated: Partial<AppProcessDetailDTO>,
+    options?: SaveUpdateOptions
+  ) => Promise<boolean>;
 }>();
 
 const emit = defineEmits<{
-  "update-process": [updated: Partial<AppProcessDetailDTO>];
   "update:process": [updated: Partial<AppProcessDetailDTO>];
 }>();
 
 const { t } = useI18n();
-const route = useRoute();
-const appStore = useAppStore();
 
-const effectiveProcess = computed<AppProcessType>(() => {
-  const storeProcesses = appStore.currentApp?.appProcesses;
-  if (Array.isArray(storeProcesses)) {
-    const found = storeProcesses.find((p) => p.id === props.process.id);
-    if (found) return found;
-  }
-  return props.process;
-});
+function getExtraList(key: ExtraPropKey): KeyValueItem[] {
+  return process[key] ?? [];
+}
 
-const tabs = computed<TabList<ExtraPropKey>>(() => [
+const tabs = computed<[ExtraTab, ExtraTab, ExtraTab]>(() => [
   {
-    label: t("views.detail.processTab.extra.cloud.title"),
+    value: "cloudInfos",
+    label: t("views.detail.processTab.info.cloudInfos"),
     icon: mdiCloudLock,
-    count: effectiveProcess.value.cloudInfos?.length ?? 0,
-    propKey: "cloudInfos",
+    count: getExtraList("cloudInfos").length,
     emptyIcon: mdiCloudLock,
     emptyText: t("views.detail.processTab.extra.cloud.empty"),
     keyLabel: t("views.detail.processTab.extra.cloud.titleLabel"),
     valueLabel: t("views.detail.processTab.extra.cloud.valueLabel"),
   },
   {
-    label: t("views.detail.processTab.extra.ai.title"),
+    value: "aiInfos",
+    label: t("views.detail.processTab.info.aiInfos"),
     icon: mdiCloudAlert,
-    count:
-      (effectiveProcess.value as Record<string, KeyValueItem[] | undefined>)
-        .aiInfos?.length ?? 0,
-    propKey: "aiInfos",
+    count: getExtraList("aiInfos").length,
     emptyIcon: mdiCloudAlert,
     emptyText: t("views.detail.processTab.extra.ai.empty"),
     keyLabel: t("views.detail.processTab.extra.ai.titleLabel"),
     valueLabel: t("views.detail.processTab.extra.ai.valueLabel"),
   },
   {
-    label: t("views.detail.processTab.extra.licenses.title"),
+    value: "licenseInfos",
+    label: t("views.detail.processTab.info.licenseInfos"),
     icon: mdiLicense,
-    count: effectiveProcess.value.licenseInfos?.length ?? 0,
-    propKey: "licenseInfos",
+    count: getExtraList("licenseInfos").length,
     emptyIcon: mdiLicense,
     emptyText: t("views.detail.processTab.extra.licenses.empty"),
     keyLabel: t("views.detail.processTab.extra.licenses.titleLabel"),
@@ -150,27 +155,21 @@ const tabs = computed<TabList<ExtraPropKey>>(() => [
   },
 ]);
 
-const activeTab = ref(tabs.value[0].label);
+const activeTab = ref<ExtraPropKey>("cloudInfos");
 
 const currentTab = computed(
-  () => tabs.value.find((c) => c.label === activeTab.value) ?? tabs.value[0]
+  () => tabs.value.find((tab) => tab.value === activeTab.value) ?? tabs.value[0]
 );
 
-const currentList = computed<KeyValueItem[]>(() => {
-  const key = currentTab.value.propKey;
-  if (!key) return [];
-  return (
-    (effectiveProcess.value as Record<string, KeyValueItem[] | undefined>)[
-      key
-    ] ?? []
-  );
-});
+const currentList = computed(() => getExtraList(currentTab.value.value));
 
 const {
   isEditorOpen,
-  editingIndex,
+  isEditing,
+  hasUnsavedChanges,
   formRef,
   isFormValid,
+  isSaving,
   entryForm,
   rules,
   startAdd,
@@ -181,31 +180,15 @@ const {
   saveList,
 } = useKeyValueEditor({
   items: () => currentList.value,
-  onSave: async (updatedList) => {
-    if (!currentTab.value.propKey) return;
-    await saveProcessFields({ [currentTab.value.propKey]: updatedList });
+  onSave: (updatedList, saveOptions) => {
+    const patch = { [currentTab.value.value]: updatedList };
+    if (saveProcess) return saveProcess(patch, saveOptions);
+    emit("update:process", patch);
+    return true;
   },
 });
 
-watch(activeTab, () => {
+watch([activeTab, () => process.id], () => {
   if (isEditorOpen.value) cancelEditor();
-  formRef.value?.resetValidation();
 });
-
-async function saveProcessFields(updatedFields: Partial<AppProcessDetailDTO>) {
-  const routeId = "id" in route.params ? Number(route.params.id) : undefined;
-  const targetAppId = props.appId ?? routeId ?? appStore.currentApp?.id;
-
-  const payload: AppProcessDetailDTO = {
-    ...effectiveProcess.value,
-    ...updatedFields,
-  } as AppProcessDetailDTO;
-
-  if (targetAppId && props.process.id) {
-    await appStore.updateProcess(targetAppId, props.process.id, payload);
-  }
-
-  emit("update-process", payload);
-  emit("update:process", payload);
-}
 </script>

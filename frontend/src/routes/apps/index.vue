@@ -1,58 +1,48 @@
 <template>
-  <v-container
-    fluid
-    class="pa-4 position-relative"
-  >
-    <v-progress-linear :active="appStore.isLoading" />
-
-    <div class="d-flex align-center justify-space-between mb-4">
+  <v-container class="pa-4">
+    <div class="d-flex flex-wrap align-center justify-space-between ga-3 mb-4">
       <div class="d-flex align-center ga-3">
-        <h1 class="text-h4 font-weight-bold ma-0">
-          {{ t("views.apps.header") }}
+        <h1 class="font-weight-bold ma-0">
+          {{ t("views.apps.title") }}
         </h1>
         <v-chip
-          v-if="!appStore.isLoading && appStore.apps.length > 0"
-          size="small"
+          v-if="hasLoadedOnce && appStore.totalElements > 0"
           variant="tonal"
           color="primary"
+          rounded="lg"
           class="font-weight-bold"
         >
-          {{ filteredApps.length }}
+          {{ appStore.totalElements }}
         </v-chip>
       </div>
 
-      <div class="d-flex align-center ga-2">
+      <div class="d-flex align-center flex-wrap ga-2">
+        <v-select
+          v-model="filterStore.sort"
+          :items="sortOptions"
+          :prepend-inner-icon="mdiSort"
+          class="sort-select"
+          :title="t('views.apps.sort.title')"
+        />
+
         <v-btn
+          v-if="isAdmin"
+          :icon="mdiPlus"
           variant="elevated"
-          icon
           density="comfortable"
-          to="/create"
+          :to="ROUTES.CREATE"
           :title="t('views.apps.create')"
           :aria-label="t('views.apps.create')"
-        >
-          <v-icon :icon="mdiPlus" />
-        </v-btn>
+        />
       </div>
     </div>
 
-    <div
-      v-if="appStore.isLoading && appStore.apps.length === 0"
-      class="d-flex justify-center align-center py-12"
-    >
-      <v-progress-circular
-        size="48"
-        width="4"
-        color="primary"
-        indeterminate
-      />
-    </div>
-
     <v-empty-state
-      v-else-if="filteredApps.length === 0"
+      v-if="hasLoadedOnce && appStore.totalElements === 0"
       :icon="mdiMagnify"
       :title="
-        filterStore.searchQuery
-          ? t('views.apps.empty.noResults', { query: filterStore.searchQuery })
+        filterStore.q
+          ? t('views.apps.empty.noResults', { query: filterStore.q })
           : t('views.apps.empty.title')
       "
     >
@@ -62,22 +52,23 @@
       >
         <v-btn
           :prepend-icon="mdiRestore"
-          color="primary"
           density="comfortable"
           size="large"
           variant="elevated"
-          :title="t('views.apps.empty.resetFilter')"
-          :aria-label="t('views.apps.empty.resetFilter')"
           @click="filterStore.resetFilters"
         >
-          {{ t("views.apps.empty.resetFilter") }}
+          {{ t("common.actions.filterReset") }}
         </v-btn>
       </template>
     </v-empty-state>
 
     <list-small
-      v-else
-      :apps="filteredApps"
+      v-else-if="hasLoadedOnce"
+      :key="scrollKey"
+      :apps="appStore.apps"
+      infinite
+      :has-more="appStore.hasMore"
+      @load="handleLoadMore"
     />
 
     <app-filter-drawer />
@@ -85,52 +76,69 @@
 </template>
 
 <script setup lang="ts">
-import { mdiMagnify, mdiPlus, mdiRestore } from "@mdi/js";
-import { computed, onMounted, watch } from "vue";
+import type { InfiniteScrollStatus } from "@/composables/useApiAction";
+
+import { mdiMagnify, mdiPlus, mdiRestore, mdiSort } from "@mdi/js";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 
 import AppFilterDrawer from "@/components/appcenter/apps/AppFilterDrawer.vue";
 import ListSmall from "@/components/appcenter/common/ListSmall.vue";
-import { logger } from "@/plugins/logger";
+import { useEnum } from "@/composables/useEnum";
+import { usePermissions } from "@/composables/usePermissions";
+import { EnumName, ROUTES } from "@/constants";
 import { useAppStore } from "@/stores/app";
 import { useFilterStore } from "@/stores/filter";
 import { Role } from "@/types/Role";
 
 definePage({
   meta: {
+    titleKey: "views.apps.title",
     hasAnyRole: [Role.ADMIN, Role.BETRIEB, Role.USER],
   },
 });
 
 const { t } = useI18n();
-const log = logger.withTag("AppList");
+const { getOptions } = useEnum();
 const route = useRoute();
-
 const appStore = useAppStore();
 const filterStore = useFilterStore();
+const { isAdmin } = usePermissions();
 
-const filteredApps = computed(() => {
-  return filterStore.filterAndSortApps(appStore.apps);
-});
+const hasLoadedOnce = ref(false);
+const scrollKey = ref(0);
 
+const sortOptions = computed(() =>
+  getOptions(EnumName.APP_SORT, { sort: false })
+);
+
+let fetchSequence = 0;
 watch(
-  () => route.query.q,
-  (query) => {
-    if (typeof query === "string") {
-      filterStore.setSearchQuery(query);
+  () => route.query,
+  async () => {
+    if (appStore.canReuseCachedList) {
+      hasLoadedOnce.value = true;
+      return;
+    }
+
+    const currentSequence = ++fetchSequence;
+    await appStore.fetchApps({ reset: true });
+
+    if (currentSequence === fetchSequence) {
+      hasLoadedOnce.value = true;
+      scrollKey.value += 1;
     }
   },
   { immediate: true }
 );
 
-onMounted(async () => {
-  if (appStore.apps.length === 0) {
-    try {
-      await appStore.getAllApps();
-    } catch (err) {
-      log.error("Failed to load apps on mount:", err);
-    }
-  }
-});
+async function handleLoadMore({
+  done,
+}: {
+  done: (status: InfiniteScrollStatus) => void;
+}) {
+  const status = await appStore.fetchApps();
+  done(status);
+}
 </script>

@@ -1,5 +1,9 @@
 <template>
-  <div class="notification-container">
+  <section
+    class="notification-container"
+    aria-live="polite"
+    :aria-label="t('common.notifications')"
+  >
     <transition-group
       name="notification-slide"
       tag="div"
@@ -12,26 +16,28 @@
         :type="item.type"
         :title="item.title"
         :text="item.text"
-        :prepend-icon="item.icon"
-        elevation="8"
+        :icon="item.icon"
+        elevation="4"
         class="custom-notification mb-3"
         closable
         variant="tonal"
         @click:close="notificationStore.remove(item.id)"
       />
     </transition-group>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
+import { useI18n } from "vue-i18n";
 
 import { useNotificationStore } from "@/stores/notification";
 
+const { t } = useI18n();
 const notificationStore = useNotificationStore();
 const { notifications } = storeToRefs(notificationStore);
 
-const onBeforeLeave = (el: Element) => {
+function onBeforeLeave(el: Element) {
   const htmlEl = el as HTMLElement;
   const container = htmlEl.closest<HTMLElement>(".notification-container");
   if (!container) return;
@@ -42,7 +48,7 @@ const onBeforeLeave = (el: Element) => {
   htmlEl.style.bottom = `${containerRect.bottom - elRect.bottom}px`;
   htmlEl.style.left = `${elRect.left - containerRect.left}px`;
   htmlEl.style.width = `${elRect.width}px`;
-};
+}
 </script>
 
 <style scoped>

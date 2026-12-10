@@ -1,14 +1,14 @@
 <template>
   <v-empty-state
-    :icon="icon"
+    :icon="icon || undefined"
     :title="title"
-    :text="text || t('common.empty')"
-    size="50"
+    :text="resolvedText"
+    :size="size"
     min-height="0"
     class="flex-grow-1 pa-2"
   >
     <template
-      v-if="$slots.default"
+      v-if="slots.default"
       #actions
     >
       <slot />
@@ -17,19 +17,33 @@
 </template>
 
 <script setup lang="ts">
+import { mdiInboxOutline } from "@mdi/js";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-interface Props {
-  icon?: string;
+const {
+  icon = mdiInboxOutline,
+  title = undefined,
+  text = undefined,
+  size = 50,
+} = defineProps<{
+  icon?: string | null;
   title?: string;
   text?: string;
-}
+  size?: string | number;
+}>();
 
-withDefaults(defineProps<Props>(), {
-  icon: undefined,
-  title: undefined,
-  text: "",
-});
+const slots = defineSlots<{
+  default?: () => unknown;
+}>();
 
 const { t } = useI18n();
+
+const resolvedText = computed(() => {
+  if (text !== undefined) {
+    return text || undefined;
+  }
+
+  return title ? undefined : t("common.empty");
+});
 </script>

@@ -5,21 +5,24 @@
     rounded="none"
     density="comfortable"
     border="b"
+    class="user-select-none"
   >
     <div class="d-flex align-center ml-3">
       <v-app-bar-nav-icon
         v-if="!isDesktop"
         class="mr-1"
+        :title="t('common.actions.showNavigation')"
+        :aria-label="t('common.actions.showNavigation')"
         @click="emit('toggleNavigation')"
       />
 
       <router-link
-        to="/"
+        :to="ROUTES.HOME"
         class="text-decoration-none text-high-emphasis d-flex align-center"
       >
         <img
           src="@/assets/logo.min.svg"
-          alt="Logo"
+          alt=""
           height="32"
           width="32"
           class="ma-2"
@@ -35,13 +38,13 @@
 
     <div class="px-4 d-none d-md-block">
       <v-text-field
-        :model-value="filterStore.searchQuery"
+        :model-value="filterStore.q"
         rounded="pill"
         bg-color="surface"
-        density="compact"
         hide-details
         width="320"
         :placeholder="t('common.actions.search')"
+        :aria-label="t('common.actions.search')"
         clearable
         :prepend-inner-icon="mdiMagnify"
         @update:model-value="(val) => onSearchInput(val ?? '')"
@@ -49,8 +52,9 @@
     </div>
 
     <v-badge
-      :model-value="filterStore.hasActiveFilters"
+      :model-value="filterStore.activeFilterCount > 0"
       :content="filterStore.activeFilterCount"
+      transition="fade-transition"
       color="primary"
       offset-x="4"
       offset-y="4"
@@ -58,9 +62,15 @@
       <v-btn
         icon
         density="comfortable"
-        :title="filterStore.isDrawerOpen ? 'Filter schließen' : 'Filter öffnen'"
+        :title="
+          filterStore.isDrawerOpen
+            ? t('common.actions.filterClose')
+            : t('common.actions.filterOpen')
+        "
         :aria-label="
-          filterStore.isDrawerOpen ? 'Filter schließen' : 'Filter öffnen'
+          filterStore.isDrawerOpen
+            ? t('common.actions.filterClose')
+            : t('common.actions.filterOpen')
         "
         @click="handleFilterToggle"
       >
@@ -81,7 +91,8 @@
             v-bind="activatorProps"
             density="comfortable"
             :icon="mdiApps"
-            aria-label="Apps"
+            :title="t('common.actions.openAppSwitcher')"
+            :aria-label="t('common.actions.openAppSwitcher')"
             class="mr-1"
           />
         </template>
@@ -95,7 +106,8 @@
             icon
             size="large"
             v-bind="menuProps"
-            aria-label="Benutzer anzeigen"
+            :title="t('common.actions.showUser')"
+            :aria-label="t('common.actions.showUser')"
             rounded="xl"
           >
             <ad2-image-avatar
@@ -107,12 +119,20 @@
         <user-info />
       </v-menu>
     </div>
+
+    <v-progress-linear
+      :active="isTopLoading"
+      location="bottom"
+      height="3"
+    />
   </v-app-bar>
 </template>
 
 <script setup lang="ts">
 import { mdiApps, mdiFilterVariant, mdiMagnify } from "@mdi/js";
 import { AppSwitcher } from "@muenchen/appswitcher-vue";
+import { useDebounceFn } from "@vueuse/core";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
@@ -120,7 +140,9 @@ import Ad2ImageAvatar from "@/components/common/Ad2ImageAvatar.vue";
 import ThemeToggleBtn from "@/components/common/ThemeToggleBtn.vue";
 import UserInfo from "@/components/common/UserInfo.vue";
 import { APPSWITCHER_URL, ROUTES } from "@/constants";
+import { useAppStore } from "@/stores/app";
 import { useFilterStore } from "@/stores/filter";
+import { useProcessStore } from "@/stores/process";
 import { useUserInfoStore } from "@/stores/userinfo";
 
 defineProps<{
@@ -136,27 +158,30 @@ const router = useRouter();
 const route = useRoute();
 const userInfoStore = useUserInfoStore();
 const filterStore = useFilterStore();
+const appStore = useAppStore();
+const processStore = useProcessStore();
+
+const isTopLoading = computed(
+  () => appStore.isLoading || processStore.isLoading
+);
+
+const navigateToSearch = useDebounceFn((value: string) => {
+  if (route.path !== ROUTES.APPS && value.trim().length > 0) {
+    void router.push(ROUTES.APPS);
+  }
+}, 300);
 
 function onSearchInput(value = "") {
-  filterStore.setSearchQuery(value);
+  filterStore.q = value;
 
   if (route.path !== ROUTES.APPS && value.trim().length > 0) {
-    router.push({
-      path: ROUTES.APPS,
-      query: { q: value },
-    });
-  } else if (route.path === ROUTES.APPS) {
-    router.replace({
-      query: value.trim()
-        ? { ...route.query, q: value }
-        : { ...route.query, q: undefined },
-    });
+    void navigateToSearch(value);
   }
 }
 
 function handleFilterToggle() {
   if (route.path !== ROUTES.APPS) {
-    router.push(ROUTES.APPS);
+    void router.push(ROUTES.APPS);
     filterStore.isDrawerOpen = true;
   } else {
     filterStore.isDrawerOpen = !filterStore.isDrawerOpen;

@@ -11,6 +11,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
@@ -30,7 +31,14 @@ import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.SQLRestriction;
 
 @Entity
-@Table(name = "app")
+@Table(
+    name = "app",
+    indexes = {
+      @Index(name = "idx_app_visibility_name", columnList = "visibility, name"),
+      @Index(name = "idx_app_name", columnList = "name"),
+      @Index(name = "idx_app_timestamp_created_desc", columnList = "timestamp_created DESC"),
+      @Index(name = "idx_app_timestamp_updated_desc", columnList = "timestamp_updated DESC")
+    })
 @Getter
 @Setter
 @NoArgsConstructor

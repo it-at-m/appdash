@@ -1,6 +1,6 @@
 <template>
   <div>
-    <v-row density="comfortable">
+    <v-row>
       <v-col />
     </v-row>
   </div>

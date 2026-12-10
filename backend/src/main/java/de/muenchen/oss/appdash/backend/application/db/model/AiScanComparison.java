@@ -5,6 +5,7 @@ import de.muenchen.oss.appdash.backend.common.BaseLongEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -15,7 +16,12 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "ai_scan_comparison")
+@Table(
+    name = "ai_scan_comparison",
+    indexes = {
+      @Index(name = "idx_ai_scan_comp_scan_one", columnList = "scan_one_id"),
+      @Index(name = "idx_ai_scan_comp_scan_two", columnList = "scan_two_id")
+    })
 @Getter
 @Setter
 @NoArgsConstructor

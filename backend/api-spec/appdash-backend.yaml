@@ -12,6 +12,8 @@ tags:
     description: Related to apps
   - name: Processes
     description: Related to processes
+  - name: SavedFilters
+    description: Related to per-user saved filters
 
 security:
   - bearerAuth: []
@@ -342,6 +344,131 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/v1/saved-filters:
+    get:
+      tags:
+        - SavedFilters
+      operationId: getSavedFilters
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedFilterListDTO'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+        - SavedFilters
+      operationId: createSavedFilter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedFilterCreateDTO'
+      responses:
+        '201':
+          description: Saved filter created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedFilterDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/saved-filters/order:
+    put:
+      tags:
+        - SavedFilters
+      operationId: reorderSavedFilters
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedFilterOrderDTO'
+      responses:
+        '204':
+          description: Order updated
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/saved-filters/{id}:
+    patch:
+      tags:
+        - SavedFilters
+      operationId: updateSavedFilter
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedFilterUpdateDTO'
+      responses:
+        '200':
+          description: Saved filter updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedFilterDTO'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - SavedFilters
+      operationId: deleteSavedFilter
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Saved filter deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -501,6 +628,91 @@ components:
         value:
           type: string
 
+    SavedFilterDTO:
+      type: object
+      required:
+        - id
+        - name
+        - rules
+        - timestampCreated
+        - timestampUpdated
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilterRuleDTO'
+        timestampCreated:
+          type: string
+          format: date-time
+          readOnly: true
+        timestampUpdated:
+          type: string
+          format: date-time
+          readOnly: true
+
+    SavedFilterListDTO:
+      type: object
+      required:
+        - items
+        - maxAllowed
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedFilterDTO'
+        maxAllowed:
+          type: integer
+
+    SavedFilterCreateDTO:
+      type: object
+      required:
+        - name
+        - rules
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        rules:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/FilterRuleDTO'
+
+    SavedFilterUpdateDTO:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        rules:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/FilterRuleDTO'
+
+    SavedFilterOrderDTO:
+      type: object
+      required:
+        - orderedIds
+      properties:
+        orderedIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+
     PageMetadata:
       type: object
       required:
@@ -643,6 +855,8 @@ components:
 
     AppProcessSummaryDTO:
       type: object
+      required:
+        - clientInfos
       properties:
         id:
           type: integer
@@ -666,6 +880,7 @@ components:
           $ref: '#/components/schemas/Status'
         clientInfos:
           type: array
+          minItems: 1
           items:
             $ref: '#/components/schemas/InfoMappingDTO'
 

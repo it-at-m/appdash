@@ -5,6 +5,8 @@ import {
   defaultResponseHandler,
   getConfig,
 } from "@/api/fetch-utils";
+import { API_ENDPOINTS } from "@/constants";
+import i18n from "@/plugins/i18n";
 import { USERINFO_EMPTY } from "@/types/UserInfo";
 
 /**
@@ -16,13 +18,10 @@ import { USERINFO_EMPTY } from "@/types/UserInfo";
  * API-Definition (internal only): https://wiki.muenchen.de/betriebshandbuch/wiki/Red_Hat_Single_Sign-On_(Keycloak)#Scopes
  */
 export function getUserInfo(): Promise<UserInfo> {
-  return fetch("/api/sso/userinfo", getConfig())
+  return fetch(API_ENDPOINTS.USERINFO, getConfig())
     .catch(defaultCatchHandler)
     .then((response) => {
-      defaultResponseHandler(
-        response,
-        "Beim Laden der UserInfo ist ein Fehler aufgetreten."
-      );
+      defaultResponseHandler(response, i18n.global.t("common.error.loadUser"));
       return response.json();
     })
     .then((userInfo: Partial<UserInfo>) => {

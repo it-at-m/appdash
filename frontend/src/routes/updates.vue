@@ -1,11 +1,8 @@
 <template>
-  <v-container
-    fluid
-    class="pa-4"
-  >
+  <v-container class="pa-4">
     <div class="d-flex align-center justify-space-between mb-2">
       <h1 class="text-h4 font-weight-bold ma-0">
-        {{ t("views.updates.header") }}
+        {{ t("views.updates.title") }}
       </h1>
     </div>
   </v-container>
@@ -20,6 +17,7 @@ import { Role } from "@/types/Role";
 
 definePage({
   meta: {
+    titleKey: "views.updates.title",
     hasAnyRole: [Role.ADMIN, Role.BETRIEB],
   },
 });

@@ -25,7 +25,7 @@
           rounded="lg"
           class="font-weight-bold cursor-pointer"
         >
-          +{{ remainingClients.length }}
+          {{ `+${remainingClients.length}` }}
         </v-chip>
       </template>
 
@@ -49,7 +49,7 @@
 
   <span
     v-else-if="fallback"
-    class="text-body-2 font-weight-medium text-medium-emphasis text-no-wrap"
+    class="font-weight-medium text-medium-emphasis text-no-wrap"
   >
     {{ fallback }}
   </span>
@@ -60,56 +60,57 @@ import type { InfoMappingDTO } from "@/api/generated/appdash-backend/models/Info
 
 import { computed } from "vue";
 
-const props = withDefaults(
-  defineProps<{
-    clients?: string[] | InfoMappingDTO[] | null;
-    size?: string;
-    maxVisible?: number;
-    fallback?: string;
-  }>(),
-  {
-    clients: () => [],
-    size: "small",
-    maxVisible: 3,
-    fallback: "",
-  }
-);
+import { Client } from "@/api/generated/appdash-backend/models/Client";
 
-const CATEGORIES: { clients: string[]; gradient: string }[] = [
+const {
+  clients = [],
+  maxVisible = 3,
+  fallback = "",
+} = defineProps<{
+  clients?: string[] | InfoMappingDTO[] | null;
+  maxVisible?: number;
+  fallback?: string;
+}>();
+
+const DEFAULT_GRADIENT =
+  "linear-gradient(135deg, rgb(var(--v-theme-cosmicIndigo)) 0%, rgb(var(--v-theme-digitalCyan)) 100%)";
+
+const CATEGORIES: { clients: Client[]; gradient: string }[] = [
   {
-    clients: ["AWM", "ITM", "MSE"],
+    clients: [Client.AWM, Client.ITM, Client.MSE],
     gradient:
       "linear-gradient(135deg, rgb(var(--v-theme-sunsetOrange)) 0%, rgb(var(--v-theme-submarineBlue)) 100%)",
   },
   {
-    clients: ["PZI", "MKS", "DBM"],
+    clients: [Client.PZI, Client.MKS, Client.DBM],
     gradient:
       "linear-gradient(135deg, rgb(var(--v-theme-monolithSlate)) 0%, rgb(var(--v-theme-lunarSilver)) 100%)",
   },
   {
-    clients: ["KVR", "KOM", "RAW"],
+    clients: [Client.KVR, Client.KOM, Client.RAW],
     gradient:
       "linear-gradient(135deg, rgb(var(--v-theme-crimsonBlaze)) 0%, rgb(var(--v-theme-amberFlame)) 100%)",
   },
   {
-    clients: ["SOZ", "RBS", "KULT", "GSR"],
+    clients: [Client.SOZ, Client.RBS, Client.KULT, Client.GSR],
     gradient:
       "linear-gradient(135deg, rgb(var(--v-theme-amberFlame)) 0%, rgb(var(--v-theme-sunsetOrange)) 100%)",
   },
   {
-    clients: ["POR", "DIR", "RIT", "SKA"],
+    clients: [Client.POR, Client.DIR, Client.RIT, Client.SKA],
     gradient:
       "linear-gradient(135deg, rgb(var(--v-theme-pacificBlue)) 0%, rgb(var(--v-theme-digitalCyan)) 100%)",
   },
   {
-    clients: ["BAU", "MOR", "PLAN", "RKU"],
+    clients: [Client.BAU, Client.MOR, Client.PLAN, Client.RKU],
     gradient:
       "linear-gradient(135deg, rgb(var(--v-theme-auroraGreen)) 0%, rgb(var(--v-theme-deepSky)) 100%)",
   },
+  {
+    clients: [Client.STADTWEIT],
+    gradient: DEFAULT_GRADIENT,
+  },
 ];
-
-const DEFAULT_GRADIENT =
-  "linear-gradient(135deg, rgb(var(--v-theme-cosmicIndigo)) 0%, rgb(var(--v-theme-digitalCyan)) 100%)";
 
 const CLIENT_GRADIENT_MAP = new Map<string, string>();
 for (const entry of CATEGORIES) {
@@ -124,20 +125,16 @@ function getClientGradient(clientRaw: string): string {
 }
 
 const clientList = computed<string[]>(() => {
-  if (!Array.isArray(props.clients)) return [];
-  return props.clients
+  if (!Array.isArray(clients)) return [];
+  return clients
     .map((item) =>
       typeof item === "string" ? item : item?.value || item?.key || ""
     )
     .filter(Boolean);
 });
 
-const visibleClients = computed(() =>
-  clientList.value.slice(0, props.maxVisible)
-);
-const remainingClients = computed(() =>
-  clientList.value.slice(props.maxVisible)
-);
+const visibleClients = computed(() => clientList.value.slice(0, maxVisible));
+const remainingClients = computed(() => clientList.value.slice(maxVisible));
 const hasMore = computed(() => remainingClients.value.length > 0);
 </script>
 

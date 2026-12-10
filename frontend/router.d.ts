@@ -8,5 +8,6 @@ export {};
 declare module "vue-router" {
   interface RouteMeta {
     hasAnyRole?: Role | Role[];
+    titleKey?: string;
   }
 }

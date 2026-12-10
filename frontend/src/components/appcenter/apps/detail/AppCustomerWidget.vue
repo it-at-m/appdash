@@ -6,7 +6,9 @@
     <template #append>
       <widget-header-actions
         :is-editing="isEditorOpen"
-        :can-save="isFormValid"
+        :can-save="Boolean(isFormValid) && hasUnsavedChanges"
+        :loading="isSaving"
+        :readonly="!canEdit"
         @add="startAdd"
         @save="saveEntry"
         @cancel="cancelEditor"
@@ -25,6 +27,7 @@
         :empty-icon="currentTab.emptyIcon"
         :empty-text="currentTab.emptyText"
         :show-url-link="currentTab.inputType === 'url'"
+        :readonly="!canEdit"
         @add="startAdd"
         @edit="startEdit"
         @delete="deleteItem"
@@ -41,12 +44,8 @@
           class="d-flex flex-column"
           @submit.prevent="saveEntry"
         >
-          <div class="text-caption font-weight-bold text-medium-emphasis mb-2">
-            {{
-              editingIndex !== null
-                ? t("common.actions.edit")
-                : t("common.actions.add")
-            }}
+          <div class="text-medium-emphasis mb-2">
+            {{ isEditing ? t("common.actions.edit") : t("common.actions.add") }}
           </div>
 
           <v-text-field
@@ -57,14 +56,12 @@
           />
 
           <component
-            :is="
-              currentTab.inputType === 'textarea'
-                ? 'v-textarea'
-                : 'v-text-field'
-            "
+            :is="currentTab.inputType === 'textarea' ? VTextarea : VTextField"
             v-model="entryForm.value"
             :label="currentTab.valueLabel"
-            :auto-grow="currentTab.inputType === 'textarea'"
+            v-bind="
+              currentTab.inputType === 'textarea' ? { autoGrow: true } : {}
+            "
             class="mb-3"
             :rules="
               currentTab.inputType === 'url'
@@ -75,87 +72,100 @@
         </v-form>
       </div>
     </div>
+
+    <save-leave-dialog :dirty="hasUnsavedChanges" />
   </base-widget-card>
 </template>
 
 <script setup lang="ts">
 import type { AppDetailDTO } from "@/api/generated/appdash-backend/models/AppDetailDTO";
-import type { TabList } from "@/components/appcenter/common/widget/WidgetTabSwitcher.vue";
+import type { TabOption } from "@/components/appcenter/common/widget/WidgetTabSwitcher.vue";
+import type { SaveUpdateOptions } from "@/composables/useApiAction";
 
 import { mdiAccountGroup, mdiCardText, mdiLink } from "@mdi/js";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute } from "vue-router";
+import { VTextarea, VTextField } from "vuetify/components";
 
 import BaseWidgetCard from "@/components/appcenter/common/widget/BaseWidgetCard.vue";
 import WidgetHeaderActions from "@/components/appcenter/common/widget/WidgetHeaderActions.vue";
 import WidgetKeyValueList from "@/components/appcenter/common/widget/WidgetKeyValueList.vue";
 import WidgetTabSwitcher from "@/components/appcenter/common/widget/WidgetTabSwitcher.vue";
+import SaveLeaveDialog from "@/components/common/SaveLeaveDialog.vue";
 import { useKeyValueEditor } from "@/composables/useKeyValueEditor";
-import { useAppStore } from "@/stores/app";
 
-type CustomerPropKey = "customerInfos" | "urlInfos";
+type CustomerPropKey = Extract<
+  keyof AppDetailDTO,
+  "customerInfos" | "urlInfos"
+>;
 
-const props = defineProps<{ app: AppDetailDTO }>();
+interface CustomerTab extends TabOption<CustomerPropKey> {
+  inputType: "textarea" | "url";
+  emptyIcon: string;
+  emptyText: string;
+  keyLabel: string;
+  valueLabel: string;
+}
+
+const {
+  app,
+  canEdit = true,
+  saveApp = undefined,
+} = defineProps<{
+  app: AppDetailDTO;
+  canEdit?: boolean;
+  saveApp?: (
+    updated: Partial<AppDetailDTO>,
+    options?: SaveUpdateOptions
+  ) => Promise<boolean>;
+}>();
 
 const emit = defineEmits<{
   "update:app": [updated: Partial<AppDetailDTO>];
 }>();
 
 const { t } = useI18n();
-const route = useRoute();
-const appStore = useAppStore();
 
-const effectiveApp = computed<AppDetailDTO>(() => {
-  const current = appStore.currentApp;
-  if (current !== null && current.id === props.app.id) {
-    return current;
-  }
-  return props.app;
-});
-
-const tabs = computed<TabList<CustomerPropKey>>(() => [
+const tabs = computed<[CustomerTab, CustomerTab]>(() => [
   {
-    label: t("views.detail.appTab.customer.infos.title"),
+    value: "customerInfos",
+    label: t("views.detail.appTab.info.customerInfos"),
     icon: mdiCardText,
-    count: effectiveApp.value.customerInfos?.length ?? 0,
-    propKey: "customerInfos",
+    count: app.customerInfos?.length ?? 0,
     inputType: "textarea",
     emptyIcon: mdiCardText,
     emptyText: t("views.detail.appTab.customer.infos.empty"),
-    keyLabel: t("views.detail.appTab.customer.infos.titleLabel"),
+    keyLabel: t("views.detail.appTab.customer.titleLabel"),
     valueLabel: t("views.detail.appTab.customer.infos.valueLabel"),
   },
   {
-    label: t("views.detail.appTab.customer.links.title"),
+    value: "urlInfos",
+    label: t("views.detail.appTab.info.urlInfos"),
     icon: mdiLink,
-    count: effectiveApp.value.urlInfos?.length ?? 0,
-    propKey: "urlInfos",
+    count: app.urlInfos?.length ?? 0,
     inputType: "url",
     emptyIcon: mdiLink,
     emptyText: t("views.detail.appTab.customer.links.empty"),
-    keyLabel: t("views.detail.appTab.customer.links.titleLabel"),
+    keyLabel: t("views.detail.appTab.customer.titleLabel"),
     valueLabel: t("views.detail.appTab.customer.links.valueLabel"),
   },
 ]);
 
-const activeTab = ref(tabs.value[0].label);
+const activeTab = ref<CustomerPropKey>("customerInfos");
 
 const currentTab = computed(
-  () => tabs.value.find((c) => c.label === activeTab.value) ?? tabs.value[0]
+  () => tabs.value.find((tab) => tab.value === activeTab.value) ?? tabs.value[0]
 );
 
-const currentList = computed(() =>
-  currentTab.value.propKey
-    ? (effectiveApp.value[currentTab.value.propKey] ?? [])
-    : []
-);
+const currentList = computed(() => app[currentTab.value.value] ?? []);
 
 const {
   isEditorOpen,
-  editingIndex,
+  isEditing,
+  hasUnsavedChanges,
   formRef,
   isFormValid,
+  isSaving,
   entryForm,
   rules,
   startAdd,
@@ -166,27 +176,15 @@ const {
   saveList,
 } = useKeyValueEditor({
   items: () => currentList.value,
-  onSave: async (updatedList) => {
-    if (!currentTab.value.propKey) return;
-
-    const updatedData: AppDetailDTO = {
-      ...effectiveApp.value,
-      [currentTab.value.propKey]: updatedList,
-    };
-    delete updatedData.appProcesses;
-
-    const routeId = "id" in route.params ? Number(route.params.id) : undefined;
-    const targetAppId = props.app.id ?? routeId ?? appStore.currentApp?.id;
-
-    if (targetAppId) {
-      await appStore.updateApp(targetAppId, updatedData);
-    }
-    emit("update:app", updatedData);
+  onSave: (updatedList, saveOptions) => {
+    const patch = { [currentTab.value.value]: updatedList };
+    if (saveApp) return saveApp(patch, saveOptions);
+    emit("update:app", patch);
+    return true;
   },
 });
 
-watch(activeTab, () => {
+watch([activeTab, () => app.id], () => {
   if (isEditorOpen.value) cancelEditor();
-  formRef.value?.resetValidation();
 });
 </script>

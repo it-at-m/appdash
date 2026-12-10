@@ -21,17 +21,15 @@
         color="pilot"
         class="font-weight-medium mr-2"
       >
-        {{ t("common.pilot") }}
+        {{ t("views.detail.processTab.info.isPilot") }}
       </v-chip>
 
       <v-chip
         v-if="process.isCritical"
-        size="small"
-        density="comfortable"
         color="critical"
         class="font-weight-medium mr-2"
       >
-        {{ t("common.critical") }}
+        {{ t("views.detail.processTab.info.isCritical") }}
       </v-chip>
 
       <status-icon
@@ -46,14 +44,14 @@
 import type { AppProcessDetailDTO } from "@/api/generated/appdash-backend/models/AppProcessDetailDTO";
 import type { AppProcessSummaryDTO } from "@/api/generated/appdash-backend/models/AppProcessSummaryDTO";
 
-import { mdiAndroid, mdiApple, mdiCogOutline } from "@mdi/js";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { OS } from "@/api/generated/appdash-backend/models/OS";
 import ClientsElement from "@/components/appcenter/common/element/ClientsElement.vue";
 import StatusIcon from "@/components/appcenter/common/element/StatusIcon.vue";
 import { useEnum } from "@/composables/useEnum";
+import { EMPTY_PLACEHOLDER } from "@/constants";
+import { getProcessOsIcon } from "@/util/timeline";
 
 type ProcessType = AppProcessSummaryDTO | AppProcessDetailDTO;
 
@@ -68,19 +66,13 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const { getTitle } = useEnum();
 
-const fallbackTitle = computed(() => {
-  const p = props.process as Record<string, unknown>;
-  if (typeof p.description === "string" && p.description.trim()) {
-    return p.description;
-  }
-  return `Prozess #${props.process.id ?? "-"}`;
-});
+const fallbackTitle = computed(() =>
+  t("common.element.processTitle", {
+    id: props.process.id ?? EMPTY_PLACEHOLDER,
+  })
+);
 
-const osIcon = computed(() => {
-  if (props.process.os === OS.IOS) return mdiApple;
-  if (props.process.os === OS.ANDROID) return mdiAndroid;
-  return mdiCogOutline;
-});
+const osIcon = computed(() => getProcessOsIcon(props.process.os));
 
 const osTitle = computed(() => {
   if (!props.process.os) return "";

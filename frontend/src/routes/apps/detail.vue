@@ -1,149 +1,32 @@
 <template>
+  <not-found-state v-if="isNotFound" />
+
   <v-container
-    fluid
-    class="pa-4 position-relative"
+    v-else
+    class="pa-4"
   >
-    <v-progress-linear :active="isLoading" />
-
     <div>
-      <div
-        class="d-flex align-center justify-space-between mb-4 flex-wrap ga-2"
-      >
-        <div class="d-flex align-center">
-          <back-button
-            class="mr-2"
-            :to="ROUTES.APPS"
-          />
+      <app-detail-header
+        v-model:selected-view="selectedView"
+        :app="app"
+        :is-initial-loading="isInitialLoading"
+        :is-admin="isAdmin"
+        :is-privileged="isPrivileged"
+        @change-visibility="onVisibilityChange"
+      />
 
-          <v-skeleton-loader
-            v-if="isLoading && !app.name"
-            width="40"
-            height="40"
-            class="mr-3 rounded-lg"
-          />
-          <div
-            v-else
-            class="mr-3"
-          >
-            <v-img
-              :class="{ 'store-icon': !app.img }"
-              :src="app.img"
-              width="40"
-              height="40"
-              aspect-ratio="1/1"
-              cover
-            />
-          </div>
-
-          <div>
-            <v-skeleton-loader
-              v-if="isLoading && !app.name"
-              type="heading"
-              width="220"
-            />
-            <h1
-              v-else
-              class="text-h4 font-weight-bold ma-0"
-            >
-              {{ app.name }}
-            </h1>
-          </div>
-        </div>
-
-        <div class="d-flex align-center ga-2 flex-wrap">
-          <v-chip
-            v-if="app.isInternal"
-            color="internal"
-            size="default"
-            class="font-weight-medium"
-          >
-            {{ t("common.internal") }}
-          </v-chip>
-
-          <base-dropdown-menu v-if="app.visibility">
-            <template #activator="{ props: menuProps }">
-              <v-chip
-                v-bind="menuProps"
-                class="font-weight-medium cursor-pointer"
-                :color="visibilityColor"
-                size="default"
-                :prepend-icon="iconVisibility"
-                :append-icon="mdiChevronDown"
-              >
-                {{ visibilityTitle }}
-              </v-chip>
-            </template>
-
-            <v-list-item
-              v-for="opt in visibilityOptions"
-              :key="opt.value"
-              :value="opt.value"
-              :active="app.visibility === opt.value"
-              :prepend-icon="getVisibilityIcon(opt.value)"
-              @click="onVisibilityChange(opt.value)"
-            >
-              <v-list-item-title class="text-caption font-weight-medium">
-                {{ opt.title }}
-              </v-list-item-title>
-            </v-list-item>
-          </base-dropdown-menu>
-
-          <v-btn-toggle
-            v-model="selectedView"
-            mandatory
-          >
-            <v-btn
-              class="mx-1"
-              value="control"
-            >
-              <v-icon
-                :icon="mdiShield"
-                size="18"
-              />
-              <v-tooltip
-                activator="parent"
-                location="bottom"
-              >
-                {{ t("views.detail.controlView") }}
-              </v-tooltip>
-            </v-btn>
-
-            <v-btn
-              class="mx-1"
-              value="public"
-            >
-              <v-icon
-                :icon="mdiAccountGroup"
-                size="18"
-              />
-              <v-tooltip
-                activator="parent"
-                location="bottom"
-              >
-                {{ t("views.detail.publicView") }}
-              </v-tooltip>
-            </v-btn>
-          </v-btn-toggle>
-        </div>
-      </div>
-
-      <div v-if="selectedView === 'control'">
+      <div v-if="isPrivileged && selectedView === DetailViewMode.CONTROL">
         <v-tabs
           v-model="activeTab"
-          color="primary"
           density="comfortable"
           class="border-b mb-4"
           show-arrows
         >
           <v-tab
             value="details"
-            class="text-none font-weight-medium"
+            :prepend-icon="mdiLayers"
+            class="font-weight-medium"
           >
-            <v-icon
-              :icon="mdiLayers"
-              size="18"
-              class="mr-2"
-            />
             <span>{{ t("views.detail.title") }}</span>
           </v-tab>
 
@@ -151,53 +34,55 @@
             v-for="proc in openProcessTabs"
             :key="proc.id"
             :value="proc.id"
-            class="text-none font-weight-medium"
+            :prepend-icon="getProcessOsIcon(proc.os)"
+            class="font-weight-medium"
           >
-            <v-icon
-              :icon="getProcessTabOs(proc)"
-              class="mr-2"
-            />
-            <clients-element
-              :clients="proc.clientInfos"
-              :fallback="getProcessTabTitle(proc)"
-            />
+            <span class="text-truncate">
+              <clients-element
+                :clients="proc.clientInfos"
+                :fallback="getProcessTabTitle(proc)"
+              />
+            </span>
 
             <v-btn
-              icon
+              :icon="mdiClose"
               class="ml-2 mr-n2"
               :title="t('common.actions.close')"
               :aria-label="t('common.actions.close')"
               @click.stop="closeProcessTab(proc.id)"
-            >
-              <v-icon
-                size="18"
-                :icon="mdiClose"
-              />
-            </v-btn>
+            />
           </v-tab>
         </v-tabs>
 
-        <v-window v-model="activeTab">
-          <v-window-item value="details">
+        <v-tabs-window v-model="activeTab">
+          <v-tabs-window-item value="details">
             <app-details-tab
               :app="app"
+              :is-admin="isAdmin"
+              :save-app="handleUpdateApp"
               @open-process="openProcessTab"
-              @add-process="handleAddProcess"
-              @update-app="handleUpdateApp"
+              @update:app="handleUpdateApp"
             />
-          </v-window-item>
+          </v-tabs-window-item>
 
-          <v-window-item
-            v-for="proc in app.appProcesses ?? []"
+          <v-tabs-window-item
+            v-for="proc in openProcessTabs"
             :key="proc.id"
             :value="proc.id"
           >
             <app-process-tab
+              :app-id="app.id"
               :process="proc"
-              @update-process="handleUpdateProcess(proc.id, $event)"
+              :is-admin="isAdmin"
+              :current-username="currentUsername"
+              :save-process="
+                (updated, options) =>
+                  handleUpdateProcess(proc.id, updated, options)
+              "
+              @update:process="handleUpdateProcess(proc.id, $event)"
             />
-          </v-window-item>
-        </v-window>
+          </v-tabs-window-item>
+        </v-tabs-window>
       </div>
 
       <div v-else>
@@ -210,39 +95,33 @@
 <script setup lang="ts">
 import type { AppDetailDTO } from "@/api/generated/appdash-backend/models/AppDetailDTO";
 import type { AppProcessDetailDTO } from "@/api/generated/appdash-backend/models/AppProcessDetailDTO";
+import type { Visibility } from "@/api/generated/appdash-backend/models/Visibility";
+import type { SaveUpdateOptions } from "@/composables/useApiAction";
 
-import {
-  mdiAccountGroup,
-  mdiAndroid,
-  mdiApple,
-  mdiChevronDown,
-  mdiClose,
-  mdiCogOutline,
-  mdiEye,
-  mdiEyeLock,
-  mdiEyeLockOpen,
-  mdiLayers,
-  mdiShield,
-} from "@mdi/js";
-import { computed, onMounted, ref, watch } from "vue";
+import { mdiClose, mdiLayers } from "@mdi/js";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 
-import { Visibility } from "@/api/generated/appdash-backend/models/Visibility";
 import AppDetailsTab from "@/components/appcenter/apps/AppDetailsTab.vue";
 import AppProcessTab from "@/components/appcenter/apps/AppProcessTab.vue";
 import AppPublicView from "@/components/appcenter/apps/AppPublicView.vue";
-import BackButton from "@/components/appcenter/common/element/BackBtn.vue";
-import BaseDropdownMenu from "@/components/appcenter/common/element/BaseDropdownMenu.vue";
+import AppDetailHeader from "@/components/appcenter/apps/detail/AppDetailHeader.vue";
 import ClientsElement from "@/components/appcenter/common/element/ClientsElement.vue";
-import { useEnum } from "@/composables/useEnum";
-import { ROUTES } from "@/constants";
+import NotFoundState from "@/components/common/NotFoundState.vue";
+import { usePermissions } from "@/composables/usePermissions";
+import { DetailViewMode } from "@/constants";
 import { useAppStore } from "@/stores/app";
+import { useAppHistoryStore } from "@/stores/appHistory";
+import { useProcessStore } from "@/stores/process";
+import { useUserInfoStore } from "@/stores/userinfo";
 import { Role } from "@/types/Role";
+import { getProcessOsIcon } from "@/util/timeline";
 
 definePage({
   path: "/apps/:id",
   meta: {
+    titleKey: "views.detail.title",
     hasAnyRole: [Role.ADMIN, Role.BETRIEB, Role.USER],
   },
 });
@@ -255,113 +134,74 @@ export type AppProcessType = AppProcessDetailDTO;
 
 const { t } = useI18n();
 const route = useRoute();
-const appStore = useAppStore();
 const router = useRouter();
+const appStore = useAppStore();
+const historyStore = useAppHistoryStore();
+const processStore = useProcessStore();
+const userInfoStore = useUserInfoStore();
+const { isAdmin, isPrivileged } = usePermissions();
+
+const currentUsername = computed(
+  () => userInfoStore.userInfo?.preferred_username || ""
+);
 
 const appId = computed(() => {
-  const id = (route.params as { id?: string | string[] }).id;
-  return Number(Array.isArray(id) ? id[0] : id);
+  const param = "id" in route.params ? route.params.id : undefined;
+  const raw = Array.isArray(param) ? param[0] : param;
+  if (!raw) return Number.NaN;
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : Number.NaN;
 });
 
-const cachedApp = appStore.apps.find((a) => a.id === appId.value) as
-  AppDetailDTO | undefined;
-
-const app = ref<AppDetailDTO>(
-  cachedApp ?? {
-    id: appId.value,
-    name: "",
-    isInternal: false,
-    appProcesses: [],
+const app = computed<AppDetailDTO>(() => {
+  if (appStore.currentApp?.id === appId.value) {
+    return appStore.currentApp;
   }
-);
+  const cached = appStore.apps.find((a) => a.id === appId.value) as
+    AppDetailDTO | undefined;
+  return (
+    cached ?? {
+      id: Number.isNaN(appId.value) ? undefined : appId.value,
+      name: "",
+      isInternal: false,
+      appProcesses: [],
+    }
+  );
+});
 
-const isLoading = ref<boolean>(!cachedApp);
+const isInitialLoading = ref(false);
+const isNotFound = ref(false);
 const activeTab = ref<string | number>("details");
 const openProcessIds = ref<number[]>([]);
+const selectedView = ref<DetailViewMode>(
+  isPrivileged.value ? DetailViewMode.CONTROL : DetailViewMode.PUBLIC
+);
 
-const openProcessTabs = computed<AppProcessType[]>(() => {
-  const allProcesses = app.value.appProcesses ?? [];
+let activeLoadId = 0;
+
+const openProcessTabs = computed<AppProcessDetailDTO[]>(() => {
+  const processMap = new Map<number, AppProcessDetailDTO>();
+  for (const proc of app.value.appProcesses ?? []) {
+    if (proc.id != null) {
+      processMap.set(proc.id, proc);
+    }
+  }
   return openProcessIds.value
-    .map((id) => allProcesses.find((p) => p.id === id))
-    .filter((p): p is AppProcessType => Boolean(p));
+    .map((id) => processMap.get(id))
+    .filter((p): p is AppProcessDetailDTO => p !== undefined);
 });
 
-const selectedView = ref<"control" | "public">("control");
-
-const { getOptions, getTitle } = useEnum();
-
-const visibilityOptions = computed(() => getOptions("visibility", Visibility));
-
-const visibilityTitle = computed(() =>
-  getTitle("visibility", app.value.visibility)
-);
-
-function getVisibilityColor(visibility?: string): string {
-  switch (visibility?.toUpperCase()) {
-    case "PUBLIC":
-      return "medium-emphasis";
-    case "SERVICE":
-      return "warning";
-    case "PRIVATE":
-      return "error";
-    default:
-      return "secondary";
-  }
-}
-
-const visibilityColor = computed(() =>
-  getVisibilityColor(app.value.visibility)
-);
-
-function getVisibilityIcon(visibility?: string): string {
-  switch (visibility?.toUpperCase()) {
-    case "PUBLIC":
-      return mdiEye;
-    case "SERVICE":
-      return mdiEyeLockOpen;
-    case "PRIVATE":
-      return mdiEyeLock;
-    default:
-      return mdiEye;
-  }
-}
-
-const iconVisibility = computed(() => getVisibilityIcon(app.value.visibility));
-
 async function onVisibilityChange(newVisibility: Visibility) {
-  if (app.value.visibility === newVisibility) return;
-  app.value.visibility = newVisibility;
+  if (!isAdmin.value || app.value.visibility === newVisibility) return;
   await handleUpdateApp({ visibility: newVisibility });
 }
 
-function getProcessTabOs(proc: AppProcessType): string {
-  const os = proc.os?.toUpperCase();
-  if (os === "IOS" || os === "APPLE") return mdiApple;
-  if (os === "ANDROID") return mdiAndroid;
-  return mdiCogOutline;
+function getProcessTabTitle(proc: AppProcessDetailDTO): string {
+  return t("common.element.processTitle", { id: proc.id });
 }
 
-function getProcessTabTitle(proc: AppProcessType): string {
-  if (proc.description?.trim()) return proc.description;
-  return `Prozess #${proc.id}`;
-}
-
-function openProcessTab(proc: AppProcessType) {
-  if (proc.id === undefined) return;
-
-  if (!app.value.appProcesses) {
-    app.value.appProcesses = [];
-  }
-
-  const existingIdx = app.value.appProcesses.findIndex((p) => p.id === proc.id);
-  if (existingIdx === -1) {
-    app.value.appProcesses.push(proc);
-  } else {
-    app.value.appProcesses[existingIdx] = {
-      ...app.value.appProcesses[existingIdx],
-      ...proc,
-    };
-  }
+function openProcessTab(proc: AppProcessDetailDTO) {
+  if (proc.id == null) return;
 
   if (!openProcessIds.value.includes(proc.id)) {
     openProcessIds.value.push(proc.id);
@@ -371,7 +211,7 @@ function openProcessTab(proc: AppProcessType) {
 }
 
 function closeProcessTab(processId?: number) {
-  if (processId === undefined) return;
+  if (processId == null) return;
 
   const idx = openProcessIds.value.indexOf(processId);
   if (idx !== -1) {
@@ -382,96 +222,168 @@ function closeProcessTab(processId?: number) {
   }
 }
 
-function handleAddProcess() {
-  console.debug("Add process clicked for app:", app.value.id);
+async function handleUpdateApp(
+  updatedFields: Partial<AppDetailDTO>,
+  options?: SaveUpdateOptions
+): Promise<boolean> {
+  if (!isAdmin.value || app.value.id == null) return false;
+
+  const payload: AppDetailDTO = { ...app.value, ...updatedFields };
+  delete payload.appProcesses;
+  return Boolean(await appStore.updateApp(app.value.id, payload, options));
 }
 
-async function handleUpdateApp(updatedFields: Partial<AppDetailDTO>) {
-  if (!app.value.id) return;
-
-  const id = app.value.id;
-  const updatedApp: AppDetailDTO = {
-    ...app.value,
-    ...updatedFields,
-    id,
-  };
-
-  app.value = updatedApp;
-  await appStore.updateApp(id, updatedApp);
-}
-
-function handleUpdateProcess(
+async function handleUpdateProcess(
   processId: number | undefined,
-  updatedFields: Partial<AppProcessType>
-) {
-  if (!processId || !app.value.appProcesses) return;
+  updatedFields: Partial<AppProcessDetailDTO>,
+  options?: SaveUpdateOptions
+): Promise<boolean> {
+  if (!isAdmin.value || processId == null || app.value.id == null) return false;
 
-  const idx = app.value.appProcesses.findIndex((p) => p.id === processId);
-  if (idx !== -1) {
-    app.value.appProcesses[idx] = {
-      ...app.value.appProcesses[idx],
-      ...updatedFields,
-    };
-    app.value.appProcesses = [...app.value.appProcesses];
-  }
+  const existing = (app.value.appProcesses ?? []).find(
+    (p) => p.id === processId
+  );
+  if (!existing) return false;
+
+  const statusChanged =
+    updatedFields.status !== undefined &&
+    updatedFields.status !== existing.status;
+
+  return Boolean(
+    await processStore.updateProcess(
+      app.value.id,
+      processId,
+      {
+        ...existing,
+        ...updatedFields,
+      },
+      {
+        invalidateTimeline: statusChanged,
+        ...options,
+      }
+    )
+  );
 }
 
-onMounted(async () => {
-  if (Number.isNaN(appId.value)) {
-    redirectToNotFound();
+async function loadApp(id: number) {
+  const loadId = ++activeLoadId;
+  const requestedProcessId =
+    typeof route.query.process === "string"
+      ? Number(route.query.process)
+      : Number.NaN;
+
+  isNotFound.value = false;
+  isInitialLoading.value = true;
+  openProcessIds.value = [];
+  activeTab.value = "details";
+
+  if (Number.isNaN(id)) {
+    isInitialLoading.value = false;
+    isNotFound.value = true;
     return;
   }
 
   try {
-    isLoading.value = true;
-    const fetchedApp = await appStore.getApp(appId.value);
-    if (!fetchedApp) {
-      redirectToNotFound();
+    if (isPrivileged.value) {
+      historyStore.invalidate(id);
+    }
+    const result = await appStore.getApp(id);
+    if (loadId !== activeLoadId) return;
+
+    if (!result.ok) {
+      if (result.status === 404) {
+        isNotFound.value = true;
+      }
       return;
     }
 
-    app.value = fetchedApp;
+    const fetchedApp = result.data;
 
-    if (route.query.process && app.value.appProcesses) {
-      const proc = app.value.appProcesses.find(
-        (p) => p.id === Number(route.query.process)
+    if (
+      isPrivileged.value &&
+      !Number.isNaN(requestedProcessId) &&
+      fetchedApp.appProcesses
+    ) {
+      const proc = fetchedApp.appProcesses.find(
+        (p) => p.id === requestedProcessId
       );
       if (proc) openProcessTab(proc);
+    } else if (!isPrivileged.value && route.query.process !== undefined) {
+      const query = { ...route.query };
+      delete query.process;
+      void router.replace({ query });
     }
-  } catch {
-    redirectToNotFound();
   } finally {
-    isLoading.value = false;
+    if (loadId === activeLoadId) {
+      isInitialLoading.value = false;
+    }
   }
-});
-
-function redirectToNotFound() {
-  router.replace({
-    name: "/[...catchAll]",
-    params: { catchAll: route.path.substring(1) },
-  });
 }
 
-watch(activeTab, (newTab) => {
-  const query = { ...route.query };
+watch(
+  isPrivileged,
+  (privileged) => {
+    if (!privileged) {
+      selectedView.value = DetailViewMode.PUBLIC;
+      openProcessIds.value = [];
+      activeTab.value = "details";
+      if (route.query.process !== undefined) {
+        const query = { ...route.query };
+        delete query.process;
+        void router.replace({ query });
+      }
+    }
+  },
+  { immediate: true }
+);
 
-  if (newTab && newTab !== "details") {
-    query.process = String(newTab);
+watch(
+  appId,
+  (newId) => {
+    void loadApp(newId);
+  },
+  { immediate: true }
+);
+
+watch(
+  () => app.value.appProcesses,
+  (processes) => {
+    if (!openProcessIds.value.length) return;
+    const validIds = new Set(
+      (processes ?? [])
+        .map((p) => p.id)
+        .filter((id): id is number => id != null)
+    );
+    const filtered = openProcessIds.value.filter((id) => validIds.has(id));
+    if (filtered.length !== openProcessIds.value.length) {
+      openProcessIds.value = filtered;
+      if (
+        typeof activeTab.value === "number" &&
+        !validIds.has(activeTab.value)
+      ) {
+        activeTab.value = "details";
+      }
+    }
+  }
+);
+
+watch(activeTab, (newTab) => {
+  if (isInitialLoading.value) return;
+
+  const currentProcess =
+    typeof route.query.process === "string" ? route.query.process : undefined;
+  const nextProcess =
+    newTab && newTab !== "details" ? String(newTab) : undefined;
+
+  if (currentProcess === nextProcess) return;
+
+  const query = { ...route.query };
+  if (nextProcess) {
+    query.process = nextProcess;
   } else {
     delete query.process;
   }
 
-  router.replace({ query });
+  void router.replace({ query });
 });
 </script>
-
-<style scoped>
-.store-icon {
-  border: 2px dashed rgba(var(--v-theme-on-surface), 0.3);
-}
-
-:deep(.v-tab .v-btn__overlay) {
-  border-top-left-radius: inherit;
-  border-top-right-radius: inherit;
-}
-</style>

@@ -8,7 +8,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.time.Duration;
 import java.util.List;
-import java.util.stream.Collectors;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -60,15 +59,13 @@ public class SecurityProperties {
   }
 
   public List<String> getLoggingIgnoreList() {
-    return loggingIgnoreList.stream()
-        .map(PathPatternRequestMatcher::toString)
-        .collect(Collectors.toList());
+    return loggingIgnoreList.stream().map(PathPatternRequestMatcher::toString).toList();
   }
 
   public void setLoggingIgnoreList(final List<String> patterns) {
     this.loggingIgnoreList =
         patterns.stream()
             .map(pattern -> PathPatternRequestMatcher.withDefaults().matcher(pattern))
-            .collect(Collectors.toList());
+            .toList();
   }
 }

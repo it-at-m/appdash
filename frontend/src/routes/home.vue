@@ -1,31 +1,41 @@
 <template>
-  <v-container
-    fluid
-    class="pa-4"
-  >
+  <v-container class="pa-4">
     <div class="mb-2">
       <h1 class="text-h4 font-weight-bold ma-0">
-        {{ t("views.home.header") }}
+        {{ t("views.home.title") }}
       </h1>
     </div>
 
-    <v-row
-      density="comfortable"
-      align="stretch"
-    >
-      <v-col class="d-flex flex-column">
+    <v-row align="stretch">
+      <v-col
+        cols="12"
+        lg="6"
+        class="d-flex flex-column"
+      >
         <recent-status-change-widget />
       </v-col>
 
-      <v-col class="d-flex flex-column">
+      <v-col
+        cols="12"
+        lg="6"
+        class="d-flex flex-column"
+      >
         <security-hotspots-widget />
       </v-col>
 
-      <v-col class="d-flex flex-column">
+      <v-col
+        cols="12"
+        lg="6"
+        class="d-flex flex-column"
+      >
         <status-widget />
       </v-col>
 
-      <v-col class="d-flex flex-column">
+      <v-col
+        cols="12"
+        lg="6"
+        class="d-flex flex-column"
+      >
         <overview-widget />
       </v-col>
     </v-row>
@@ -43,6 +53,7 @@ import { Role } from "@/types/Role";
 
 definePage({
   meta: {
+    titleKey: "views.home.title",
     hasAnyRole: [Role.ADMIN, Role.BETRIEB, Role.USER],
   },
 });

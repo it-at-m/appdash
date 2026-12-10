@@ -6,7 +6,9 @@
     <template #append>
       <widget-header-actions
         :is-editing="isEditorOpen"
-        :can-save="isFormValid"
+        :can-save="Boolean(isFormValid) && hasUnsavedChanges"
+        :loading="isSaving"
+        :readonly="!canEdit"
         @add="startAdd"
         @save="saveEntry"
         @cancel="cancelEditor"
@@ -25,6 +27,7 @@
         :empty-icon="currentTab.emptyIcon"
         :empty-text="currentTab.emptyText"
         :show-url-link="currentTab.inputType === 'url'"
+        :readonly="!canEdit"
         @add="startAdd"
         @edit="startEdit"
         @delete="deleteItem"
@@ -41,12 +44,8 @@
           class="d-flex flex-column"
           @submit.prevent="saveEntry"
         >
-          <div class="text-caption font-weight-bold text-medium-emphasis mb-2">
-            {{
-              editingIndex !== null
-                ? t("common.actions.edit")
-                : t("common.actions.add")
-            }}
+          <div class="text-medium-emphasis mb-2">
+            {{ isEditing ? t("common.actions.edit") : t("common.actions.add") }}
           </div>
 
           <v-text-field
@@ -57,14 +56,12 @@
           />
 
           <component
-            :is="
-              currentTab.inputType === 'textarea'
-                ? 'v-textarea'
-                : 'v-text-field'
-            "
+            :is="currentTab.inputType === 'textarea' ? VTextarea : VTextField"
             v-model="entryForm.value"
             :label="currentTab.valueLabel"
-            :auto-grow="currentTab.inputType === 'textarea'"
+            v-bind="
+              currentTab.inputType === 'textarea' ? { autoGrow: true } : {}
+            "
             class="mb-3"
             :rules="
               currentTab.inputType === 'url'
@@ -75,93 +72,100 @@
         </v-form>
       </div>
     </div>
+
+    <save-leave-dialog :dirty="hasUnsavedChanges" />
   </base-widget-card>
 </template>
 
 <script setup lang="ts">
 import type { AppProcessDetailDTO } from "@/api/generated/appdash-backend/models/AppProcessDetailDTO";
-import type { TabList } from "@/components/appcenter/common/widget/WidgetTabSwitcher.vue";
-import type { AppProcessType } from "@/routes/apps/detail.vue";
+import type { TabOption } from "@/components/appcenter/common/widget/WidgetTabSwitcher.vue";
+import type { SaveUpdateOptions } from "@/composables/useApiAction";
 
 import { mdiAccountGroup, mdiCardText, mdiLink } from "@mdi/js";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute } from "vue-router";
+import { VTextarea, VTextField } from "vuetify/components";
 
 import BaseWidgetCard from "@/components/appcenter/common/widget/BaseWidgetCard.vue";
 import WidgetHeaderActions from "@/components/appcenter/common/widget/WidgetHeaderActions.vue";
 import WidgetKeyValueList from "@/components/appcenter/common/widget/WidgetKeyValueList.vue";
 import WidgetTabSwitcher from "@/components/appcenter/common/widget/WidgetTabSwitcher.vue";
+import SaveLeaveDialog from "@/components/common/SaveLeaveDialog.vue";
 import { useKeyValueEditor } from "@/composables/useKeyValueEditor";
-import { useAppStore } from "@/stores/app";
 
-type ProcessCustomerKey = "customerInfos" | "urlInfos";
+type ProcessCustomerKey = Extract<
+  keyof AppProcessDetailDTO,
+  "customerInfos" | "urlInfos"
+>;
 
-const props = defineProps<{
-  process: AppProcessType;
-  appId?: number;
+interface ProcessCustomerTab extends TabOption<ProcessCustomerKey> {
+  inputType: "textarea" | "url";
+  emptyIcon: string;
+  emptyText: string;
+  keyLabel: string;
+  valueLabel: string;
+}
+
+const {
+  process,
+  canEdit = true,
+  saveProcess = undefined,
+} = defineProps<{
+  process: AppProcessDetailDTO;
+  canEdit?: boolean;
+  saveProcess?: (
+    updated: Partial<AppProcessDetailDTO>,
+    options?: SaveUpdateOptions
+  ) => Promise<boolean>;
 }>();
 
 const emit = defineEmits<{
-  "update-process": [updated: Partial<AppProcessDetailDTO>];
   "update:process": [updated: Partial<AppProcessDetailDTO>];
 }>();
 
 const { t } = useI18n();
-const route = useRoute();
-const appStore = useAppStore();
 
-const effectiveProcess = computed<AppProcessType>(() => {
-  const storeProcesses = appStore.currentApp?.appProcesses;
-  if (Array.isArray(storeProcesses)) {
-    const found = storeProcesses.find((p) => p.id === props.process.id);
-    if (found) return found;
-  }
-  return props.process;
-});
-
-const tabs = computed<TabList<ProcessCustomerKey>>(() => [
+const tabs = computed<[ProcessCustomerTab, ProcessCustomerTab]>(() => [
   {
-    label: t("views.detail.appTab.customer.infos.title"),
+    value: "customerInfos",
+    label: t("views.detail.appTab.info.customerInfos"),
     icon: mdiCardText,
-    count: effectiveProcess.value.customerInfos?.length ?? 0,
-    propKey: "customerInfos",
+    count: process.customerInfos?.length ?? 0,
     inputType: "textarea",
     emptyIcon: mdiCardText,
     emptyText: t("views.detail.appTab.customer.infos.empty"),
-    keyLabel: t("views.detail.appTab.customer.infos.titleLabel"),
+    keyLabel: t("views.detail.appTab.customer.titleLabel"),
     valueLabel: t("views.detail.appTab.customer.infos.valueLabel"),
   },
   {
-    label: t("views.detail.appTab.customer.links.title"),
+    value: "urlInfos",
+    label: t("views.detail.appTab.info.urlInfos"),
     icon: mdiLink,
-    count: effectiveProcess.value.urlInfos?.length ?? 0,
-    propKey: "urlInfos",
+    count: process.urlInfos?.length ?? 0,
     inputType: "url",
     emptyIcon: mdiLink,
     emptyText: t("views.detail.appTab.customer.links.empty"),
-    keyLabel: t("views.detail.appTab.customer.links.titleLabel"),
+    keyLabel: t("views.detail.appTab.customer.titleLabel"),
     valueLabel: t("views.detail.appTab.customer.links.valueLabel"),
   },
 ]);
 
-const activeTab = ref(tabs.value[0].label);
+const activeTab = ref<ProcessCustomerKey>("customerInfos");
 
 const currentTab = computed(
-  () => tabs.value.find((c) => c.label === activeTab.value) ?? tabs.value[0]
+  () => tabs.value.find((tab) => tab.value === activeTab.value) ?? tabs.value[0]
 );
 
-const currentList = computed(() =>
-  currentTab.value.propKey
-    ? (effectiveProcess.value[currentTab.value.propKey] ?? [])
-    : []
-);
+const currentList = computed(() => process[currentTab.value.value] ?? []);
 
 const {
   isEditorOpen,
-  editingIndex,
+  isEditing,
+  hasUnsavedChanges,
   formRef,
   isFormValid,
+  isSaving,
   entryForm,
   rules,
   startAdd,
@@ -172,31 +176,15 @@ const {
   saveList,
 } = useKeyValueEditor({
   items: () => currentList.value,
-  onSave: async (updatedList) => {
-    if (!currentTab.value.propKey) return;
-    await saveProcessFields({ [currentTab.value.propKey]: updatedList });
+  onSave: (updatedList, saveOptions) => {
+    const patch = { [currentTab.value.value]: updatedList };
+    if (saveProcess) return saveProcess(patch, saveOptions);
+    emit("update:process", patch);
+    return true;
   },
 });
 
-watch(activeTab, () => {
+watch([activeTab, () => process.id], () => {
   if (isEditorOpen.value) cancelEditor();
-  formRef.value?.resetValidation();
 });
-
-async function saveProcessFields(updatedFields: Partial<AppProcessDetailDTO>) {
-  const routeId = "id" in route.params ? Number(route.params.id) : undefined;
-  const targetAppId = props.appId ?? routeId ?? appStore.currentApp?.id;
-
-  const payload: AppProcessDetailDTO = {
-    ...effectiveProcess.value,
-    ...updatedFields,
-  } as AppProcessDetailDTO;
-
-  if (targetAppId && props.process.id) {
-    await appStore.updateProcess(targetAppId, props.process.id, payload);
-  }
-
-  emit("update-process", payload);
-  emit("update:process", payload);
-}
 </script>

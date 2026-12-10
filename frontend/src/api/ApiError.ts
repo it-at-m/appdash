@@ -1,10 +1,11 @@
 import { STATUS_INDICATORS } from "@/constants";
+import i18n from "@/plugins/i18n";
 
 export class ApiError extends Error {
   level: string;
   constructor({
     level = STATUS_INDICATORS.ERROR,
-    message = "Ein unbekannter Fehler ist aufgetreten, bitte den Administrator informieren.",
+    message = i18n.global.t("common.error.unexpected"),
   }: {
     level?: string;
     message?: string;
@@ -19,4 +20,21 @@ export class ApiError extends Error {
     this.level = level;
     this.message = message;
   }
+}
+
+export class SessionExpiredError extends Error {
+  constructor(message = i18n.global.t("common.error.unexpected")) {
+    super(message);
+    this.name = "SessionExpiredError";
+  }
+}
+
+export function isSessionExpiredError(error: unknown): boolean {
+  if (error instanceof SessionExpiredError) {
+    return true;
+  }
+  if (error instanceof Error && "cause" in error) {
+    return isSessionExpiredError(error.cause);
+  }
+  return false;
 }

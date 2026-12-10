@@ -13,6 +13,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
@@ -32,7 +33,9 @@ import org.hibernate.annotations.OnDeleteAction;
 import org.hibernate.annotations.SQLRestriction;
 
 @Entity
-@Table(name = "app_process")
+@Table(
+    name = "app_process",
+    indexes = {@Index(name = "idx_app_process_app_filter_cover", columnList = "app_id")})
 @Getter
 @Setter
 @NoArgsConstructor

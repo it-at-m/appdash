@@ -55,3 +55,25 @@ watch(mdAndUp, (isDesktop) => {
   overflow: hidden;
 }
 </style>
+
+<style>
+.user-select-none {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+.user-select-none input,
+.user-select-none textarea {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+}
+
+.v-tab > .v-btn__overlay,
+.v-tab > .v-ripple__container {
+  border-radius: inherit;
+}
+</style>

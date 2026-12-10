@@ -1,7 +1,7 @@
 package de.muenchen.oss.appdash.backend.application.service.util;
 
-import de.muenchen.oss.appdash.backend.application.exception.BadRequestException;
 import de.muenchen.oss.appdash.backend.common.BaseLongEntity_;
+import de.muenchen.oss.appdash.backend.common.exception.BadRequestException;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;

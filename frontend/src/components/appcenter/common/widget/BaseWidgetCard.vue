@@ -1,6 +1,7 @@
 <template>
   <v-card
-    class="fill-height d-flex flex-column"
+    class="widget-card-container d-flex flex-column"
+    :class="{ 'fill-height': defaultHeight }"
     :min-height="defaultHeight ? 340 : undefined"
     :max-height="defaultHeight ? 340 : undefined"
   >
@@ -16,12 +17,12 @@
         />
       </template>
 
-      <v-card-title class="text-subtitle-2 font-weight-bold">
+      <v-card-title class="font-weight-bold text-truncate d-block">
         {{ title }}
       </v-card-title>
 
       <template
-        v-if="$slots.append"
+        v-if="slots.append"
         #append
       >
         <slot name="append" />
@@ -30,21 +31,35 @@
 
     <v-divider />
 
-    <v-card-text class="flex-grow-1 pa-3 overflow-auto fill-height">
+    <v-card-text
+      class="d-flex flex-column pa-3 overflow-auto"
+      :class="defaultHeight ? 'flex-1-1-0' : 'flex-grow-1'"
+    >
       <slot />
     </v-card-text>
   </v-card>
 </template>
 
 <script setup lang="ts">
-interface Props {
+const {
+  title,
+  icon = undefined,
+  defaultHeight = true,
+} = defineProps<{
   title: string;
   icon?: string;
   defaultHeight?: boolean;
-}
+}>();
 
-withDefaults(defineProps<Props>(), {
-  icon: undefined,
-  defaultHeight: true,
-});
+const slots = defineSlots<{
+  default?: () => unknown;
+  append?: () => unknown;
+}>();
 </script>
+
+<style scoped>
+.widget-card-container {
+  container-type: inline-size;
+  container-name: widget-card;
+}
+</style>

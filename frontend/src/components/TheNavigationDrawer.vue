@@ -7,6 +7,7 @@
     color="surface"
     floating
     location="left"
+    class="user-select-none"
   >
     <v-list
       density="comfortable"
@@ -27,12 +28,21 @@
     </v-list>
 
     <template #append>
-      <div class="d-flex align-center justify-center pa-2">
+      <div class="d-flex align-center justify-start pa-2">
         <v-btn
-          class="pa-3"
+          class="pa-3 ma-1"
+          density="comfortable"
           :icon="isRail ? mdiChevronDoubleRight : mdiChevronDoubleLeft"
-          :title="isRail ? 'Expand sidebar' : 'Collapse sidebar'"
-          :aria-label="isRail ? 'Expand sidebar' : 'Collapse sidebar'"
+          :title="
+            isRail
+              ? t('common.actions.expandNavigationDrawer')
+              : t('common.actions.collapseNavigationDrawer')
+          "
+          :aria-label="
+            isRail
+              ? t('common.actions.expandNavigationDrawer')
+              : t('common.actions.collapseNavigationDrawer')
+          "
           @click="isRail = !isRail"
         />
       </div>
@@ -51,11 +61,12 @@ import {
   mdiSync,
   mdiViewDashboard,
 } from "@mdi/js";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { usePermissions } from "@/composables/usePermissions";
 import { ROUTES } from "@/constants";
+import { readUiPreferences, updateUiPreferences } from "@/util/uiPreferences";
 
 const drawer = defineModel<boolean>({ required: true });
 
@@ -63,44 +74,48 @@ defineProps<{
   isDesktop: boolean;
 }>();
 
-const isRail = ref(false);
+const isRail = ref(readUiPreferences().navRail ?? false);
+
+watch(isRail, (navRail) => {
+  updateUiPreferences({ navRail });
+});
 
 const { t } = useI18n();
 const { isPrivileged } = usePermissions();
 
 const navItems = computed(() => [
   {
-    title: t("views.home.navText"),
+    title: t("views.home.title"),
     to: ROUTES.HOME,
     icon: mdiHome,
     show: true,
   },
   {
-    title: t("views.apps.navText"),
+    title: t("views.apps.title"),
     to: ROUTES.APPS,
     icon: mdiFormatListText,
     show: true,
   },
   {
-    title: t("views.updates.navText"),
+    title: t("views.updates.title"),
     to: ROUTES.UPDATES,
     icon: mdiSync,
     show: isPrivileged.value,
   },
   {
-    title: t("views.cosu.navText"),
+    title: t("views.cosu.title"),
     to: ROUTES.COSU,
     icon: mdiStateMachine,
     show: isPrivileged.value,
   },
   {
-    title: t("views.dashboard.navText"),
+    title: t("views.dashboard.title"),
     to: ROUTES.DASHBOARD,
     icon: mdiViewDashboard,
     show: isPrivileged.value,
   },
   {
-    title: t("views.overview.navText"),
+    title: t("views.overview.title"),
     to: ROUTES.OVERVIEW,
     icon: mdiChartArc,
     show: isPrivileged.value,

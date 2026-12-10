@@ -53,7 +53,7 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
   protected void doFilterInternal(
       final @NonNull HttpServletRequest request,
       final @NonNull HttpServletResponse response,
-      final FilterChain filterChain)
+      final @NonNull FilterChain filterChain)
       throws ServletException, IOException {
     filterChain.doFilter(request, response);
     if (checkForLogging(request)) {

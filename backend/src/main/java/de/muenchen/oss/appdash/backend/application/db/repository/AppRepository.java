@@ -9,7 +9,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface AppRepository extends JpaRepository<App, Long>, JpaSpecificationExecutor<App> {
-
   @EntityGraph(attributePaths = {"appProcesses"})
   Optional<App> findWithAppProcessesById(Long id);
 

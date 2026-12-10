@@ -19,7 +19,6 @@ import org.springframework.data.domain.Page;
     uses = {DateTimeMapper.class},
     unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface RevisionEventMapper {
-
   @Mapping(target = "revisionId", source = "id")
   @Mapping(target = "revisionTimestamp", source = "timestampCreated")
   RevisionEventDTO toDto(RevisionEvent entity);

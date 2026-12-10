@@ -1,6 +1,9 @@
 import type { RequestContext } from "@/api/generated/appdash-backend";
 
-import { getSecurityHeaders } from "@/api/fetch-utils";
+import {
+  getSecurityHeaders,
+  handleSessionExpiredResponse,
+} from "@/api/fetch-utils";
 import { BaseAPI, Configuration } from "@/api/generated/appdash-backend";
 import { BASE_API_PATH } from "@/constants";
 
@@ -18,9 +21,7 @@ async function customFetch(url: string, init?: RequestInit): Promise<Response> {
 
   const response = await fetch(url, customInit);
 
-  if (response.type === "opaqueredirect") {
-    location.reload();
-  }
+  handleSessionExpiredResponse(response);
 
   return response;
 }

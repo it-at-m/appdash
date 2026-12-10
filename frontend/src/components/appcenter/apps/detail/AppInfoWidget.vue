@@ -3,11 +3,14 @@
     :title="t('views.detail.appTab.info.title')"
     :icon="mdiInformationBox"
   >
-    <template #append>
+    <template
+      v-if="canEdit"
+      #append
+    >
       <widget-header-actions
-        mode="edit"
+        :mode="HeaderActionMode.EDIT"
         :is-editing="isEditing"
-        :can-save="isDirty"
+        :can-save="canSave"
         :loading="isSaving"
         @edit="startEditing"
         @save="saveInfo"
@@ -20,23 +23,19 @@
         <v-list density="compact">
           <v-list-item
             :title="t('views.detail.appTab.info.name')"
-            :subtitle="app.name || '-'"
+            :subtitle="app.name || EMPTY_PLACEHOLDER"
           />
           <v-list-item
             :title="t('views.detail.appTab.info.bundleId')"
-            :subtitle="app.bundleId || '-'"
+            :subtitle="app.bundleId || EMPTY_PLACEHOLDER"
           />
           <v-list-item
             :title="t('views.detail.appTab.info.appstoreId')"
-            :subtitle="app.appstoreId || '-'"
-          />
-          <v-list-item
-            :title="t('views.detail.appTab.info.eKey')"
-            :subtitle="app.eKey || '-'"
+            :subtitle="app.appstoreId || EMPTY_PLACEHOLDER"
           />
           <v-list-item
             :title="t('views.detail.appTab.info.epicKey')"
-            :subtitle="app.epicKey || '-'"
+            :subtitle="app.epicKey || EMPTY_PLACEHOLDER"
           />
         </v-list>
       </template>
@@ -45,25 +44,25 @@
         <v-list density="compact">
           <v-list-item
             :title="t('views.detail.appTab.info.category')"
-            :subtitle="categoryTitle || '-'"
+            :subtitle="categoryTitle || EMPTY_PLACEHOLDER"
           />
           <v-list-item
             :title="t('views.detail.appTab.info.mbuc')"
-            :subtitle="mbucTitle || '-'"
+            :subtitle="mbucTitle || EMPTY_PLACEHOLDER"
           />
           <v-list-item
             :title="t('views.detail.appTab.info.priority')"
-            :subtitle="priorityTitle || '-'"
+            :subtitle="priorityTitle || EMPTY_PLACEHOLDER"
           />
           <v-list-item
             v-if="app.timestampCreated"
             :title="t('views.detail.appTab.info.created')"
-            :subtitle="toDateAndTimeString(new Date(app.timestampCreated))"
+            :subtitle="toDateAndTimeString(app.timestampCreated)"
           />
           <v-list-item
             v-if="app.timestampUpdated"
             :title="t('views.detail.appTab.info.updated')"
-            :subtitle="toDateAndTimeString(new Date(app.timestampUpdated))"
+            :subtitle="toDateAndTimeString(app.timestampUpdated)"
           />
         </v-list>
       </template>
@@ -71,7 +70,8 @@
 
     <v-form
       v-else
-      ref="editFormRef"
+      ref="editForm"
+      v-model="isFormValid"
       class="fill-height"
       @submit.prevent="saveInfo"
     >
@@ -100,12 +100,6 @@
             />
 
             <v-text-field
-              v-model="editForm.eKey"
-              :label="t('views.detail.appTab.info.eKey')"
-              class="mb-3"
-            />
-
-            <v-text-field
               v-model="editForm.epicKey"
               :label="t('views.detail.appTab.info.epicKey')"
               class="mb-3"
@@ -119,8 +113,6 @@
               v-model="editForm.category"
               :label="t('views.detail.appTab.info.category')"
               :items="categoryOptions"
-              item-title="title"
-              item-value="value"
               class="mb-3"
             />
 
@@ -128,8 +120,6 @@
               v-model="editForm.mbuc"
               :label="t('views.detail.appTab.info.mbuc')"
               :items="mbucOptions"
-              item-title="title"
-              item-value="value"
               class="mb-3"
             />
 
@@ -137,113 +127,130 @@
               v-model="editForm.priority"
               :label="t('views.detail.appTab.info.priority')"
               :items="priorityOptions"
-              item-title="title"
-              item-value="value"
               class="mb-3"
             />
 
             <v-switch
               v-model="editForm.isInternal"
               color="internal"
-              :label="t('common.internal')"
+              :label="t('views.detail.appTab.info.isInternal')"
             />
           </div>
         </template>
       </widget-two-column-layout>
     </v-form>
+
+    <save-leave-dialog :dirty="hasUnsavedChanges" />
   </base-widget-card>
 </template>
 
 <script setup lang="ts">
 import type { AppDetailDTO } from "@/api/generated/appdash-backend/models/AppDetailDTO";
+import type { Category } from "@/api/generated/appdash-backend/models/Category";
+import type { Mbuc } from "@/api/generated/appdash-backend/models/Mbuc";
+import type { Priority } from "@/api/generated/appdash-backend/models/Priority";
+import type { SaveUpdateOptions } from "@/composables/useApiAction";
 import type { VForm } from "vuetify/components";
 
 import { mdiInformationBox } from "@mdi/js";
-import { computed, reactive, ref } from "vue";
+import { computed, nextTick, reactive, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { Category } from "@/api/generated/appdash-backend/models/Category";
-import { Mbuc } from "@/api/generated/appdash-backend/models/Mbuc";
-import { Priority } from "@/api/generated/appdash-backend/models/Priority";
 import BaseWidgetCard from "@/components/appcenter/common/widget/BaseWidgetCard.vue";
-import WidgetHeaderActions from "@/components/appcenter/common/widget/WidgetHeaderActions.vue";
+import WidgetHeaderActions, {
+  HeaderActionMode,
+} from "@/components/appcenter/common/widget/WidgetHeaderActions.vue";
 import WidgetTwoColumnLayout from "@/components/appcenter/common/widget/WidgetTwoColumnLayout.vue";
+import SaveLeaveDialog from "@/components/common/SaveLeaveDialog.vue";
 import { useEnum } from "@/composables/useEnum";
-import { toDateAndTimeString } from "@/util/formatter";
+import { useValidationRules } from "@/composables/useValidationRules";
+import { APP_DEFAULTS, EMPTY_PLACEHOLDER, EnumName } from "@/constants";
+import { isPresent, toDateAndTimeString } from "@/util/formatter";
 
 interface EditFormState {
   name: string;
   bundleId: string;
   appstoreId: string;
-  eKey: string;
   epicKey: string;
-  category?: Category;
-  mbuc?: Mbuc;
-  priority?: Priority;
+  category: Category;
+  mbuc: Mbuc;
+  priority: Priority;
   isInternal: boolean;
 }
 
-const props = defineProps<{
+const {
+  app,
+  canEdit = true,
+  saveApp = undefined,
+} = defineProps<{
   app: AppDetailDTO;
+  canEdit?: boolean;
+  saveApp?: (
+    updated: Partial<AppDetailDTO>,
+    options?: SaveUpdateOptions
+  ) => Promise<boolean>;
 }>();
 
 const emit = defineEmits<{
-  "update-app": [updated: Partial<AppDetailDTO>];
   "update:app": [updated: Partial<AppDetailDTO>];
 }>();
 
 const { t } = useI18n();
 const { getOptions, getTitle } = useEnum();
 
-const DEFAULT_CATEGORY = Category.DEFAULT ?? Object.values(Category)[0];
-const DEFAULT_MBUC = Mbuc.MAKE ?? Object.values(Mbuc)[0];
-const DEFAULT_PRIORITY = Priority.DEFAULT ?? Object.values(Priority)[0];
+const categoryOptions = computed(() => getOptions(EnumName.CATEGORY));
+const mbucOptions = computed(() => getOptions(EnumName.MBUC));
+const priorityOptions = computed(() => getOptions(EnumName.PRIORITY));
 
-const categoryOptions = computed(() => getOptions("category", Category));
-const mbucOptions = computed(() => getOptions("mbuc", Mbuc));
-const priorityOptions = computed(() => getOptions("priority", Priority));
-
-const editFormRef = ref<VForm | null>(null);
+const editFormRef = useTemplateRef<VForm>("editForm");
 const isEditing = ref(false);
 const isSaving = ref(false);
+const isFormValid = ref<boolean | null>(null);
 
 const editForm = reactive<EditFormState>({
   name: "",
   bundleId: "",
   appstoreId: "",
-  eKey: "",
   epicKey: "",
-  category: DEFAULT_CATEGORY,
-  mbuc: DEFAULT_MBUC,
-  priority: DEFAULT_PRIORITY,
+  category: APP_DEFAULTS.CATEGORY,
+  mbuc: APP_DEFAULTS.MBUC,
+  priority: APP_DEFAULTS.PRIORITY,
   isInternal: false,
 });
 
 const isDirty = computed(() => {
   return (
-    editForm.name.trim() !== (props.app.name ?? "").trim() ||
-    editForm.bundleId.trim() !== (props.app.bundleId ?? "").trim() ||
-    editForm.appstoreId.trim() !== (props.app.appstoreId ?? "").trim() ||
-    editForm.eKey.trim() !== (props.app.eKey ?? "").trim() ||
-    editForm.epicKey.trim() !== (props.app.epicKey ?? "").trim() ||
-    editForm.category !== (props.app.category ?? DEFAULT_CATEGORY) ||
-    editForm.mbuc !== (props.app.mbuc ?? DEFAULT_MBUC) ||
-    editForm.priority !== (props.app.priority ?? DEFAULT_PRIORITY) ||
-    Boolean(editForm.isInternal) !== Boolean(props.app.isInternal)
+    editForm.name.trim() !== (app.name ?? "").trim() ||
+    editForm.bundleId.trim() !== (app.bundleId ?? "").trim() ||
+    editForm.appstoreId.trim() !== (app.appstoreId ?? "").trim() ||
+    editForm.epicKey.trim() !== (app.epicKey ?? "").trim() ||
+    editForm.category !== (app.category ?? APP_DEFAULTS.CATEGORY) ||
+    editForm.mbuc !== (app.mbuc ?? APP_DEFAULTS.MBUC) ||
+    editForm.priority !== (app.priority ?? APP_DEFAULTS.PRIORITY) ||
+    Boolean(editForm.isInternal) !== Boolean(app.isInternal)
   );
 });
 
+const canSave = computed(
+  () => isDirty.value && isPresent(editForm.name) && isFormValid.value !== false
+);
+
+const hasUnsavedChanges = computed(() => isEditing.value && isDirty.value);
+
 function startEditing() {
-  editForm.name = props.app.name ?? "";
-  editForm.bundleId = props.app.bundleId ?? "";
-  editForm.appstoreId = props.app.appstoreId ?? "";
-  editForm.eKey = props.app.eKey ?? "";
-  editForm.epicKey = props.app.epicKey ?? "";
-  editForm.category = props.app.category ?? DEFAULT_CATEGORY;
-  editForm.mbuc = props.app.mbuc ?? DEFAULT_MBUC;
-  editForm.priority = props.app.priority ?? DEFAULT_PRIORITY;
-  editForm.isInternal = Boolean(props.app.isInternal);
+  if (!canEdit) return;
+  editForm.name = app.name ?? "";
+  editForm.bundleId = app.bundleId ?? "";
+  editForm.appstoreId = app.appstoreId ?? "";
+  editForm.epicKey = app.epicKey ?? "";
+  editForm.category = app.category ?? APP_DEFAULTS.CATEGORY;
+  editForm.mbuc = app.mbuc ?? APP_DEFAULTS.MBUC;
+  editForm.priority = app.priority ?? APP_DEFAULTS.PRIORITY;
+  editForm.isInternal = Boolean(app.isInternal);
   isEditing.value = true;
+  void nextTick(() => {
+    editFormRef.value?.resetValidation();
+  });
 }
 
 function cancelEditing() {
@@ -251,39 +258,49 @@ function cancelEditing() {
 }
 
 async function saveInfo() {
-  if (!isDirty.value) return;
+  if (!canSave.value || isSaving.value) return;
 
   const result = await editFormRef.value?.validate();
   if (!result?.valid) return;
 
+  const patch: Partial<AppDetailDTO> = {
+    name: editForm.name.trim(),
+    bundleId: editForm.bundleId.trim() || undefined,
+    appstoreId: editForm.appstoreId.trim() || undefined,
+    epicKey: editForm.epicKey.trim() || undefined,
+    category: editForm.category,
+    mbuc: editForm.mbuc,
+    priority: editForm.priority,
+    isInternal: editForm.isInternal,
+  };
+
+  if (!saveApp) {
+    emit("update:app", patch);
+    isEditing.value = false;
+    return;
+  }
+
   isSaving.value = true;
   try {
-    const updated: Partial<AppDetailDTO> = {
-      name: editForm.name.trim(),
-      bundleId: editForm.bundleId.trim() || undefined,
-      appstoreId: editForm.appstoreId.trim() || undefined,
-      eKey: editForm.eKey.trim() || undefined,
-      epicKey: editForm.epicKey.trim() || undefined,
-      category: editForm.category,
-      mbuc: editForm.mbuc,
-      priority: editForm.priority,
-      isInternal: editForm.isInternal,
-    };
-    emit("update-app", updated);
-    emit("update:app", updated);
-    isEditing.value = false;
+    if (await saveApp(patch)) {
+      isEditing.value = false;
+    }
   } finally {
     isSaving.value = false;
   }
 }
 
-const rules = {
-  required: (v: unknown) =>
-    (v !== null && v !== undefined && String(v).trim().length > 0) ||
-    t("common.validationRequired"),
-};
+watch(
+  () => app.id,
+  () => {
+    if (isEditing.value) cancelEditing();
+  }
+);
 
-const categoryTitle = computed(() => getTitle("category", props.app.category));
-const mbucTitle = computed(() => getTitle("mbuc", props.app.mbuc));
-const priorityTitle = computed(() => getTitle("priority", props.app.priority));
+const { required } = useValidationRules();
+const rules = { required };
+
+const categoryTitle = computed(() => getTitle(EnumName.CATEGORY, app.category));
+const mbucTitle = computed(() => getTitle(EnumName.MBUC, app.mbuc));
+const priorityTitle = computed(() => getTitle(EnumName.PRIORITY, app.priority));
 </script>

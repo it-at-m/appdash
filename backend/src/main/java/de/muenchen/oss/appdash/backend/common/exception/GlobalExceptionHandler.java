@@ -1,9 +1,8 @@
-package de.muenchen.oss.appdash.backend.application.exception;
+package de.muenchen.oss.appdash.backend.common.exception;
 
 import de.muenchen.oss.appdash.backend.openapi.model.ErrorResponse;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
-import jakarta.persistence.EntityNotFoundException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -45,9 +44,11 @@ public class GlobalExceptionHandler {
   }
 
   // NOT FOUND (404)
-  @ExceptionHandler(EntityNotFoundException.class)
-  public ResponseEntity<ErrorResponse> handleEntityNotFound(
-      final EntityNotFoundException exception) {
+  @ExceptionHandler({
+    EntityNotFoundException.class,
+    jakarta.persistence.EntityNotFoundException.class
+  })
+  public ResponseEntity<ErrorResponse> handleEntityNotFound(final Exception exception) {
     log.warn("Resource not found: {}", exception.getMessage());
     return ResponseEntity.status(HttpStatus.NOT_FOUND)
         .body(buildErrorResponse(HttpStatus.NOT_FOUND.name(), exception.getMessage(), null));

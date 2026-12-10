@@ -1,5 +1,26 @@
-import { ApiError } from "@/api/ApiError";
+import { ApiError, SessionExpiredError } from "@/api/ApiError";
 import { STATUS_INDICATORS } from "@/constants";
+import i18n from "@/plugins/i18n";
+
+const SESSION_RELOAD_COOLDOWN_MS = 2000;
+let lastSessionReloadAt = 0;
+
+/**
+ * Checks whether a response indicates an expired gateway session (an
+ * opaqueredirect to SSO login or HTTP 401), triggers a page reload (throttled
+ * so concurrent requests do not spam reloads), and throws
+ * {@link SessionExpiredError} to halt downstream error/404 handling.
+ */
+export function handleSessionExpiredResponse(response: Response): void {
+  if (response.type === "opaqueredirect" || response.status === 401) {
+    const now = Date.now();
+    if (now - lastSessionReloadAt > SESSION_RELOAD_COOLDOWN_MS) {
+      lastSessionReloadAt = now;
+      location.reload();
+    }
+    throw new SessionExpiredError();
+  }
+}
 
 /**
  * Returns a default GET-Config for fetch
@@ -96,17 +117,16 @@ export function deleteConfig(): RequestInit {
  */
 export function defaultResponseHandler(
   response: Response,
-  errorMessage = "Es ist ein unbekannter Fehler aufgetreten."
+  errorMessage = i18n.global.t("common.error.unexpected")
 ): void {
+  handleSessionExpiredResponse(response);
+
   if (!response.ok) {
     if (response.status === 403) {
       throw new ApiError({
         level: STATUS_INDICATORS.ERROR,
-        message:
-          "Sie haben nicht die nötigen Rechte um diese Aktion durchzuführen.",
+        message: i18n.global.t("common.error.forbidden"),
       });
-    } else if (response.type === "opaqueredirect") {
-      location.reload();
     }
     throw new ApiError({
       level: STATUS_INDICATORS.WARNING,
@@ -123,7 +143,7 @@ export function defaultResponseHandler(
  */
 export function defaultCatchHandler(
   error: Error,
-  errorMessage = "Es ist ein unbekannter Fehler aufgetreten."
+  errorMessage = i18n.global.t("common.error.unexpected")
 ): PromiseLike<never> {
   throw new ApiError({
     level: STATUS_INDICATORS.WARNING,

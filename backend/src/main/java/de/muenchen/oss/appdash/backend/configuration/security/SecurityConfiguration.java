@@ -1,17 +1,16 @@
 package de.muenchen.oss.appdash.backend.configuration.security;
 
-import de.muenchen.oss.appdash.backend.application.service.connector.s3.AppInsightS3Properties;
 import de.muenchen.oss.appdash.backend.application.service.connector.s3.TogenS3Properties;
 import de.muenchen.oss.appdash.backend.common.security.CurrentUserProvider;
 import de.muenchen.oss.appdash.backend.common.security.SpringSecurityCurrentUserProvider;
 import de.muenchen.oss.appdash.backend.configuration.filter.ApiKeyAuthenticationFilter;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -47,7 +46,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 @Import(RestClientAutoConfiguration.class)
 @Slf4j
 public class SecurityConfiguration {
-  private final Optional<KeycloakPermissionsAuthoritiesConverter>
+  private final ObjectProvider<KeycloakPermissionsAuthoritiesConverter>
       keycloakPermissionsAuthoritiesConverter;
 
   @Bean
@@ -59,18 +58,17 @@ public class SecurityConfiguration {
   @Bean
   @Order(1)
   public SecurityFilterChain apiKeyFilterChain(
-      final HttpSecurity http,
-      final AppInsightS3Properties appInsightProperties,
-      final TogenS3Properties togenProperties)
-      throws Exception {
+      final HttpSecurity http, final TogenS3Properties togenProperties) throws Exception {
     // API key registration map for url paths
     final Map<String, String> pathApiKeyMap = new HashMap<>();
     pathApiKeyMap.put("/s3/togen", togenProperties.apikey());
 
     final List<RequestMatcher> matchers =
         pathApiKeyMap.keySet().stream()
-            .map(path -> PathPatternRequestMatcher.withDefaults().matcher(path + "/**"))
-            .collect(Collectors.toList());
+            .map(
+                path ->
+                    (RequestMatcher) PathPatternRequestMatcher.withDefaults().matcher(path + "/**"))
+            .toList();
 
     if (matchers.isEmpty()) {
       http.securityMatcher(new NegatedRequestMatcher(AnyRequestMatcher.INSTANCE));
@@ -95,72 +93,72 @@ public class SecurityConfiguration {
   @Order(2)
   public SecurityFilterChain filterChain(final HttpSecurity http) throws Exception {
     http.authorizeHttpRequests(
-            (requests) ->
+            requests ->
                 requests
                     .requestMatchers(
-                        // allow access to /actuator/info
-                        PathPatternRequestMatcher.withDefaults()
-                            .matcher(HttpMethod.GET, "/actuator/info"),
-                        // allow access to /actuator/health for OpenShift
-                        // Health Check
-                        PathPatternRequestMatcher.withDefaults()
-                            .matcher(HttpMethod.GET, "/actuator/health"),
-                        // allow access to /actuator/health/liveness for
-                        // OpenShift Liveness Check
-                        PathPatternRequestMatcher.withDefaults()
-                            .matcher(HttpMethod.GET, "/actuator/health/liveness"),
-                        // allow access to /actuator/health/readiness for
-                        // OpenShift Readiness Check
-                        PathPatternRequestMatcher.withDefaults()
-                            .matcher(HttpMethod.GET, "/actuator/health/readiness"),
-                        // allow access to opean-api endpoints
-                        PathPatternRequestMatcher.withDefaults()
-                            .matcher(HttpMethod.GET, "/v3/api-docs"),
-                        PathPatternRequestMatcher.withDefaults()
-                            .matcher(HttpMethod.GET, "/v3/api-docs.yaml"),
-                        PathPatternRequestMatcher.withDefaults()
-                            .matcher(HttpMethod.GET, "/v3/api-docs/**"),
-                        // allow access to swagger-ui
-                        PathPatternRequestMatcher.withDefaults().matcher("/swagger-ui/**"),
-                        // allow access to SBOM endpoints
-                        PathPatternRequestMatcher.withDefaults()
-                            .matcher(HttpMethod.GET, "/actuator/sbom"),
-                        PathPatternRequestMatcher.withDefaults()
-                            .matcher(HttpMethod.GET, "/actuator/sbom/application"),
-                        // allow access to /actuator/metrics for Prometheus
-                        // monitoring in OpenShift
-                        PathPatternRequestMatcher.withDefaults()
-                            .matcher(HttpMethod.GET, "/actuator/metrics"))
+                        getMatchers(
+                            // allow access to /actuator/info
+                            "/actuator/info",
+                            // allow access to /actuator/health for OpenShift Health Check
+                            "/actuator/health",
+                            // allow access to /actuator/health/liveness for OpenShift Liveness
+                            // Check
+                            "/actuator/health/liveness",
+                            // allow access to /actuator/health/readiness for OpenShift Readiness
+                            // Check
+                            "/actuator/health/readiness",
+                            // allow access to opean-api endpoints
+                            "/v3/api-docs",
+                            "/v3/api-docs.yaml",
+                            "/v3/api-docs/**",
+                            // allow access to SBOM endpoints
+                            "/actuator/sbom",
+                            "/actuator/sbom/application",
+                            // allow access to /actuator/metrics for Prometheus monitoring in
+                            // OpenShift
+                            "/actuator/metrics"))
+                    .permitAll()
+                    // allow access to swagger-ui
+                    .requestMatchers(
+                        PathPatternRequestMatcher.withDefaults().matcher("/swagger-ui/**"))
                     .permitAll())
         .authorizeHttpRequests((requests) -> requests.anyRequest().authenticated())
         .oauth2ResourceServer(
-            oAuth2ResourceServerConfigurer ->
-                keycloakPermissionsAuthoritiesConverter.ifPresentOrElse(
-                    converter ->
-                        oAuth2ResourceServerConfigurer.jwt(
-                            jwtConfigurer -> {
-                              log.info(
-                                  "Using permission-based"
-                                      + " authorization. Start"
-                                      + " without"
-                                      + " 'keycloak-permissions'"
-                                      + " profile to use"
-                                      + " role-based"
-                                      + " authorization.");
-                              final JwtAuthenticationConverter jwtAuthenticationConverter =
-                                  new JwtAuthenticationConverter();
-                              jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(
-                                  converter);
-                              jwtConfigurer.jwtAuthenticationConverter(jwtAuthenticationConverter);
-                            }),
-                    () -> {
+            oAuth2ResourceServerConfigurer -> {
+              final KeycloakPermissionsAuthoritiesConverter converter =
+                  keycloakPermissionsAuthoritiesConverter.getIfAvailable();
+              if (converter != null) {
+                oAuth2ResourceServerConfigurer.jwt(
+                    jwtConfigurer -> {
                       log.info(
-                          "Using role-based authorization. Start with"
-                              + " 'keycloak-permissions' profile to use"
-                              + " permission-based authorization.");
-                      oAuth2ResourceServerConfigurer.jwt(Customizer.withDefaults());
-                    }));
+                          "Using permission-based"
+                              + " authorization. Start"
+                              + " without"
+                              + " 'keycloak-permissions'"
+                              + " profile to use"
+                              + " role-based"
+                              + " authorization.");
+                      final JwtAuthenticationConverter jwtAuthenticationConverter =
+                          new JwtAuthenticationConverter();
+                      jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(converter);
+                      jwtConfigurer.jwtAuthenticationConverter(jwtAuthenticationConverter);
+                    });
+              } else {
+                log.info(
+                    "Using role-based authorization. Start with"
+                        + " 'keycloak-permissions' profile to use"
+                        + " permission-based authorization.");
+                oAuth2ResourceServerConfigurer.jwt(Customizer.withDefaults());
+              }
+            });
 
     return http.build();
+  }
+
+  private static RequestMatcher[] getMatchers(final String... paths) {
+    final PathPatternRequestMatcher.Builder builder = PathPatternRequestMatcher.withDefaults();
+    return Arrays.stream(paths)
+        .map(path -> builder.matcher(HttpMethod.GET, path))
+        .toArray(RequestMatcher[]::new);
   }
 }
